@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>회수품 리스트</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@600&display=swap');
+:root {
+  /* 기능색 */
+  --in:#8FAF96;        --in-bg:#D7E9D9;   /* Sage — 입고/보유 */
+  --out:#A4B1BA;       --out-bg:#DDE4E8;  /* Baby Blue — 출고 */
+  --dis:#D7A49A;       --dis-bg:#F2DDD9;  /* Dusty Rose — 폐기 */
+  --gray:#d6d6d6;      --gray-bg:#F0F0F0; /* Gray — 삭제/헤더 */
+  --nude:#E4C9B6;      --nude-bg:#F7EDE4; /* Nude — 1년 경고 */
+  --accent:#8FAF96;
+
+  /* 그레이 스케일 */
+  --g50:#FAFAFA;--g100:#F0F0F0;--g200:#D6D6D6;--g400:var(--g400);--g600:var(--g600);--g800:#000000;
+
+  --white:#ffffff;--r:14px;--r-sm:10px;
+  --font:'Noto Sans KR',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font);background:var(--g50);color:var(--g800);min-height:100dvh;padding-bottom:80px}
+
+/* HEADER */
+.hdr{background:var(--white);padding:14px 18px 0;border-bottom:1px solid var(--g100);position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hdr-btn{font-size:11px;padding:4px 10px;border:1.5px solid var(--g200);border-radius:20px;background:var(--white);color:var(--g600);font-family:var(--font);font-weight:700;cursor:pointer;white-space:nowrap}
+.logo{font-size:15px;font-weight:900;color:var(--g800);display:flex;align-items:baseline;gap:6px}
+.logo em{font-style:normal;transition:color .2s}
+.logo-ver{font-size:10px;font-weight:500;color:var(--g400);letter-spacing:.3px}
+.date-pill{font-size:11px;background:var(--g100);color:var(--g600);padding:4px 10px;border-radius:20px;font-weight:500}
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;background:var(--g100);border-radius:11px;padding:3px;gap:3px}
+.tab-wrap{position:sticky;top:var(--hdr-h,0);z-index:99;background:var(--white);padding:8px 14px 10px;border-bottom:1px solid var(--g100)}
+.mode-btn{padding:10px 0;border:none;border-radius:9px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;background:transparent;color:var(--g400)}
+.mode-btn.on-in{background:var(--in);color:#000;box-shadow:0 2px 10px rgba(143,175,150,.3)}
+.mode-btn.on-out{background:var(--out);color:#000;box-shadow:0 2px 10px rgba(164,177,186,.3)}
+.mode-btn.on-dis{background:var(--dis);color:#000;box-shadow:0 2px 10px rgba(214,214,214,.3)}
+.mode-btn.on-stk{background:var(--in);color:#000;box-shadow:0 2px 10px rgba(143,175,150,.3)}
+/* 재고 화면 */
+.stk-filter{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 12px}
+
+.stk-filter-btn{padding:5px 12px;border:1.5px solid var(--g200);border-radius:20px;background:var(--white);font-family:var(--font);font-size:12px;font-weight:700;color:var(--g600);cursor:pointer;transition:all .15s}
+.stk-filter-btn.sel{background:var(--in);border-color:var(--in);color:#fff}
+.stk-list{display:flex;flex-direction:column;gap:8px}
+.stk-item{background:var(--white);border:1px solid var(--g100);border-radius:var(--r);padding:16px 18px;cursor:pointer;transition:all .15s;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.stk-item:active{transform:scale(.98);background:var(--g50)}
+.stk-item-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.stk-item-name{font-size:14px;font-weight:700;color:var(--g800)}
+.stk-item-code{font-size:11px;color:var(--g400);font-family:var(--mono)}
+.stk-item-row{font-size:12px;color:var(--g600);margin-top:2px;display:flex;gap:12px;flex-wrap:wrap}
+.stk-item-zone{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--in-bg);color:var(--in)}
+.stk-action-row{display:flex;gap:6px;margin-top:10px}
+.stk-action-btn{flex:1;padding:10px 0;border:none;border-radius:9px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;min-height:auto}
+.stk-action-btn:active{transform:scale(.97)}
+.stk-action-out{background:var(--out-bg);color:#000;border:1.5px solid var(--out)}
+.stk-action-dis{background:var(--dis-bg);color:#000;border:1.5px solid var(--dis)}
+.stk-empty{text-align:center;padding:40px 20px;color:var(--g400);font-size:14px}
+/* 연속 등록 버튼 */
+.btn-cont{height:52px;padding:0 20px;border:1.5px solid var(--in);border-radius:var(--r);background:var(--in-bg);color:var(--in);font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .2s}
+.btn-cont:active{transform:scale(.97)}
+
+/* 용량 게이지 */
+.cap-bar-wrap{padding:8px 18px 12px;background:var(--white);margin-top:10px}
+.cap-top{display:flex;justify-content:space-between;font-size:11px;color:var(--g400);margin-bottom:5px}
+.cap-bar-bg{height:8px;background:var(--g100);border-radius:6px;overflow:hidden}
+.cap-bar-fill{height:100%;border-radius:6px;transition:width .6s,background .3s;background:var(--in)}
+.cap-warn{margin-top:5px;font-size:11px;font-weight:700;display:none}
+
+/* BODY */
+.body{padding:12px 14px 0}
+.card{background:var(--white);border-radius:var(--r);padding:16px;margin-bottom:10px;border:1px solid var(--g100);box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.card-ttl{font-size:10px;font-weight:700;color:var(--g400);letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot.in{background:var(--in)}.dot.out{background:var(--out)}.dot.dis{background:var(--dis)}.dot.g{background:var(--g200)}
+.field{margin-bottom:12px}.field:last-child{margin-bottom:0}
+.lbl{display:block;font-size:12px;font-weight:700;color:var(--g600);margin-bottom:5px}
+.req{color:var(--dis)}
+.inp,.ta{width:100%;border:1.5px solid var(--g200);border-radius:var(--r-sm);padding:12px 13px;font-family:var(--font);font-size:15px;color:var(--g800);background:var(--g50);transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;outline:none}
+.inp:focus,.ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,143,69,.15);background:var(--white)}
+.inp.mono{font-family:var(--mono);font-size:14px}
+.ta{resize:none;min-height:80px;line-height:1.55}
+
+/* 날짜 */
+.date-row{display:flex;gap:8px}
+.date-wheel{flex:1;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:8px;border:1.5px solid var(--g200);border-radius:var(--r-sm);padding:6px 10px;background:var(--g50);transition:border-color .15s,box-shadow .15s}
+.date-wheel:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,79,138,.1);background:var(--white)}
+.date-unit{position:relative;display:grid;grid-template-rows:16px 32px 16px;align-items:center}
+.date-unit:not(:last-child)::after{content:".";position:absolute;right:-7px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:18px;font-weight:700;color:var(--g400)}
+.date-step{height:16px;border:none;background:transparent;color:var(--g400);font-size:12px;line-height:1;cursor:pointer;border-radius:4px}
+.date-step:active{background:var(--g100);color:var(--accent)}
+.date-part{width:100%;border:none;background:transparent;text-align:center;font-family:var(--mono);font-size:18px;font-weight:700;color:var(--g800);outline:none;padding:2px 0;cursor:default}
+.date-part::placeholder{color:var(--g400)}
+.date-hidden{display:none}
+.btn-today{padding:12px 14px;border:1.5px solid var(--g200);border-radius:var(--r-sm);background:var(--g50);font-family:var(--font);font-size:13px;font-weight:700;color:var(--g600);cursor:pointer;white-space:nowrap;flex-shrink:0}
+
+/* 수량 */
+.qty-row{display:flex;align-items:center;gap:8px;width:100%;overflow:hidden}
+.qty-btn{width:48px;height:48px;min-width:48px;border:1.5px solid var(--g200);border-radius:var(--r-sm);background:var(--g50);font-size:20px;color:var(--g600);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;flex-shrink:0}
+.qty-btn:active{transform:scale(.9);background:var(--g100)}
+.qty-inp{flex:1;min-width:0;text-align:center;font-size:15px;font-weight:700;border:1.5px solid var(--g200);border-radius:var(--r-sm);padding:12px 6px;background:var(--g50);color:var(--g800);font-family:var(--font);outline:none;-webkit-appearance:none;-moz-appearance:textfield;transition:border-color .15s,box-shadow .15s}
+.qty-inp::-webkit-inner-spin-button,.qty-inp::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qty-inp:focus{border-color:var(--accent);background:var(--white)}
+.qty-hint{margin-top:8px;font-size:11px;color:var(--g400);line-height:1.6}
+.phrase-btn{padding:6px 12px;border:1.5px solid var(--g200);border-radius:20px;background:var(--white);font-family:var(--font);font-size:12px;font-weight:600;color:var(--g600);cursor:pointer;transition:all .12s;white-space:nowrap}
+.phrase-btn:active{background:var(--g100);transform:scale(.96)}
+
+/* 구역 버튼 */
+.zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.zone-btn{padding:16px 6px;border:2px solid var(--g200);border-radius:10px;background:var(--white);font-family:var(--font);font-size:20px;font-weight:900;color:var(--g400);cursor:pointer;transition:all .15s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.zone-btn small{font-size:9px;font-weight:500}
+.zone-btn.sel{border-color:var(--in);background:var(--in-bg);color:#000}
+.zone-btn.sel small{color:#000}
+.reason-btn{padding:12px 8px;border:2px solid var(--g200);border-radius:10px;background:var(--white);font-family:var(--font);font-size:13px;font-weight:700;color:var(--g600);cursor:pointer;transition:all .15s;text-align:center}
+.reason-btn.sel{border-color:var(--dis);background:var(--dis-bg);color:#000}
+
+/* 퀵픽 (자주 사용 / 없음) */
+.qp-wrap{margin-bottom:8px}
+.qp-bar{display:flex;gap:6px;margin-bottom:6px}
+.qp-btn{padding:4px 10px;border:1.5px solid var(--g200);border-radius:20px;background:var(--white);font-family:var(--font);font-size:11px;font-weight:700;color:var(--g600);cursor:pointer;transition:all .12s}
+.qp-btn.none-btn{border-color:var(--gray);color:var(--g600)}
+.qp-btn.rec-btn{border-color:var(--in);color:var(--in)}
+.qp-chips{display:flex;flex-wrap:wrap;gap:5px;padding:6px 0}
+.qp-chip{padding:6px 12px;border:1.5px solid var(--g200);border-radius:20px;background:var(--white);font-family:var(--font);font-size:12px;font-weight:600;color:var(--g800);cursor:pointer;transition:all .12s;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qp-chip:active{background:var(--in-bg);border-color:var(--in)}
+.qp-chip.loading{color:var(--g400);font-style:italic}
+
+/* 사이즈 추천 버튼 */
+.size-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.size-chip{padding:5px 10px;border:1.5px solid var(--g200);border-radius:20px;background:var(--white);font-family:var(--mono);font-size:11px;font-weight:600;color:var(--g600);cursor:pointer;transition:all .12s}
+.size-chip:active{background:var(--out-bg);border-color:var(--out)}
+
+/* 재고 카드 높이 통일 */
+.stk-item{background:var(--white);border:1px solid var(--g100);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:all .15s;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.stk-item-body{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;min-height:72px}
+
+/* 위치 뱃지 */
+.zone-badge{display:inline-flex;align-items:center;gap:3px;background:var(--in-bg);color:var(--in);font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px}
+
+/* 검색 */
+.search-card{border-radius:var(--r);padding:16px;margin-bottom:10px;border:1.5px solid var(--g200);background:var(--g50)}
+.search-card.out-t{background:var(--out-bg);border-color:var(--out)}
+.search-card.dis{background:var(--dis-bg);border-color:var(--dis)}
+.search-ttl{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:12px;color:var(--accent)}
+.search-ttl.out-t{color:var(--out)}
+.search-ttl.dis{color:var(--dis)}
+.stabs{display:flex;gap:4px;margin-bottom:10px}
+.stab{flex:1;padding:5px 6px;border:1.5px solid var(--g200);border-radius:6px;background:var(--white);font-family:var(--font);font-size:11px;font-weight:700;color:var(--g600);cursor:pointer;text-align:center}
+.stab.dis-t{border-color:var(--g200);color:var(--dis)}
+.stab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.stab.active.dis-t{background:var(--dis);border-color:var(--dis)}
+.search-results{display:none;background:var(--white);border:1.5px solid var(--g200);border-radius:var(--r-sm);overflow:hidden;margin-top:4px;max-height:200px;overflow-y:auto}
+.sresult{padding:12px 14px;border-bottom:1px solid var(--g100);cursor:pointer;font-size:14px}
+.sresult:last-child{border-bottom:none}
+.sresult:active{background:var(--g50)}
+.sresult-sub{font-size:11px;color:var(--g400);margin-top:2px}
+.linked-preview{background:var(--out-bg);border:2px solid var(--out);border-radius:var(--r-sm);padding:12px 14px;margin-top:10px;display:none}
+.linked-preview.dis-t{border-color:var(--dis);background:var(--dis-bg)}
+.linked-preview.show{display:block}
+.linked-badge{display:inline-flex;align-items:center;gap:5px;background:var(--out-bg);color:var(--out);font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;margin-bottom:8px}
+.linked-badge.dis-t{background:var(--dis-bg);color:var(--dis)}
+.linked-rows{display:flex;flex-direction:column;gap:4px}
+.linked-row{display:flex;justify-content:space-between;font-size:13px;gap:8px}
+.lk{color:var(--g400);flex-shrink:0}.lv{font-weight:600;color:var(--g800);text-align:right;word-break:break-all}
+.lv.mono{font-family:var(--mono);font-size:12px}
+
+/* SUBMIT BAR — 하단 고정, 모바일 최적화 */
+.submit-bar{display:flex;gap:10px;padding:14px 16px;background:var(--white);border-top:1.5px solid var(--g200);position:fixed;bottom:0;left:0;right:0;z-index:50;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.btn-reset{width:50px;height:52px;border:1.5px solid var(--g200);border-radius:var(--r);background:var(--white);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-sub{flex:1;height:64px;border:none;border-radius:var(--r);font-family:var(--font);font-size:18px;font-weight:700;color:#000;cursor:pointer;transition:all .2s}
+.btn-sub.in-mode{background:var(--in);box-shadow:0 3px 14px rgba(143,175,150,.3)}
+.btn-sub.out-mode{background:var(--out);box-shadow:0 3px 14px rgba(164,177,186,.3)}
+.btn-sub.dis-mode{background:var(--dis);box-shadow:0 3px 14px rgba(200,200,200,.3)}
+.btn-sub:active{transform:scale(.97)}.btn-sub:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+
+/* ✏️ 수정 화면 */
+.edit-screen{display:none;position:fixed;inset:0;background:var(--white);z-index:260;flex-direction:column;overflow:hidden}
+.edit-screen.show{display:flex}
+.edit-hdr{background:var(--edit-color,var(--in));padding:14px 18px 10px;flex-shrink:0}
+.edit-hdr-top{display:flex;align-items:center;justify-content:space-between}
+.edit-hdr-title{color:#000;font-size:15px;font-weight:900}
+.edit-hdr-code{color:rgba(0,0,0,.6);font-size:11px;font-family:var(--mono);margin-top:3px}
+.edit-close{width:36px;height:36px;border:none;background:rgba(0,0,0,.1);border-radius:8px;color:#000;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.edit-body{flex:1;overflow-y:auto;padding:12px 14px 110px;-webkit-overflow-scrolling:touch}
+.edit-submit-bar{display:flex;gap:8px;padding:12px 14px;background:var(--white);border-top:1px solid var(--g100);position:absolute;bottom:0;left:0;right:0;z-index:10}
+.btn-edit-save{flex:1;height:52px;border:none;border-radius:var(--r);font-family:var(--font);font-size:16px;font-weight:700;color:#000;cursor:pointer;background:var(--edit-color,var(--in));box-shadow:0 3px 14px rgba(0,0,0,.1);transition:all .2s}
+.btn-edit-save:active{transform:scale(.97)}
+.btn-edit-del{width:52px;height:52px;border:1.5px solid var(--out);border-radius:var(--r);background:var(--white);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* 매뉴얼 화면 */
+.manual-screen{display:none;position:fixed;inset:0;background:var(--white);z-index:250;flex-direction:column;overflow:hidden}
+.manual-screen.show{display:flex}
+.manual-hdr{background:var(--g800);padding:16px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.manual-hdr-title{color:#fff;font-size:16px;font-weight:900}
+.manual-close{width:36px;height:36px;border:none;background:rgba(255,255,255,.12);border-radius:8px;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.manual-tabs{display:flex;background:var(--g50);border-bottom:1px solid var(--g100);flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.manual-tabs::-webkit-scrollbar{display:none}
+.manual-tab{flex-shrink:0;padding:11px 16px;border:none;background:transparent;font-family:var(--font);font-size:13px;font-weight:700;color:var(--g400);cursor:pointer;border-bottom:2.5px solid transparent;white-space:nowrap}
+.manual-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--white)}
+.manual-body{flex:1;overflow-y:auto;padding:18px 16px 40px;-webkit-overflow-scrolling:touch}
+.m-section{margin-bottom:24px}
+.m-h1{font-size:15px;font-weight:900;color:var(--g800);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--g100);display:flex;align-items:center;gap:8px}
+.m-h2{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px;margin-top:14px}
+.m-step{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.m-step-num{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.m-step-num.out{background:var(--out)}
+.m-step-num.dis{background:var(--dis)}
+.m-step-txt{font-size:14px;color:var(--g800);line-height:1.55}
+.m-step-txt strong{font-weight:700}
+.m-note{background:var(--g50);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px 12px;font-size:13px;color:var(--g600);line-height:1.6;margin-bottom:8px}
+.m-note.warn{border-left-color:var(--out);background:var(--out-bg)}
+.m-note.tip{border-left-color:#f59e0b;background:#fffbeb}
+.m-chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.m-chip{background:var(--g100);border-radius:6px;padding:5px 10px;font-size:12px;color:var(--g600);font-weight:500}
+.m-chip.in{background:var(--in-bg);color:var(--in)}
+.m-chip.out{background:var(--out-bg);color:var(--out)}
+.m-chip.dis{background:var(--dis-bg);color:var(--dis)}
+.m-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px}
+.m-table th{background:var(--g100);padding:8px 10px;text-align:left;font-weight:700;color:var(--g600);font-size:11px}
+.m-table td{padding:8px 10px;border-bottom:1px solid var(--g100);color:var(--g800);vertical-align:top;line-height:1.5}
+.m-table tr:last-child td{border-bottom:none}
+.m-ex{font-size:12px;color:var(--g400);font-family:var(--mono);background:var(--g50);padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px}
+.m-zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.m-zone-box{border:2px solid var(--g200);border-radius:8px;padding:10px 4px;text-align:center;font-size:20px;font-weight:900;color:var(--g600)}
+.m-zone-box small{display:block;font-size:10px;font-weight:500;color:var(--g400);margin-top:2px}
+
+/* LOADING */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(255,255,255,.88);z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.loading-overlay.show{display:flex}
+.spinner{width:42px;height:42px;border:3px solid var(--g200);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-txt{font-size:14px;color:var(--g600);font-weight:500}
+
+/* 완료 화면 */
+.done-screen{display:none;position:fixed;inset:0;background:var(--white);z-index:200;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;text-align:center;overflow-y:auto}
+.done-screen.show{display:flex}
+.done-badge{width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:18px;flex-shrink:0}
+.done-badge.in{background:var(--in-bg)}.done-badge.out{background:var(--out-bg)}.done-badge.dis{background:var(--dis-bg)}
+.done-title{font-size:20px;font-weight:900;margin-bottom:4px}
+.done-sub{font-size:13px;color:var(--g400);margin-bottom:22px}
+.code-box{width:100%;background:var(--g800);border-radius:var(--r);padding:22px 18px;margin-bottom:12px;position:relative}
+.code-lbl{font-size:10px;font-weight:700;color:rgba(255,255,255,.45);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+.code-num{font-family:var(--mono);font-size:30px;font-weight:600;color:#fff;letter-spacing:3px;margin-bottom:12px}
+.write-prompt{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);border-radius:8px;padding:10px 13px;display:flex;align-items:flex-start;gap:8px;text-align:left}
+.write-ico{font-size:16px;flex-shrink:0;margin-top:1px}
+.write-txt{font-size:12px;color:#fbbf24;font-weight:500;line-height:1.5}
+.copy-btn{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:5px 10px;color:rgba(255,255,255,.65);font-size:12px;cursor:pointer;font-family:var(--font)}
+.copy-btn.copied{color:#4ade80;border-color:#4ade80}
+.done-summary{width:100%;background:var(--g50);border-radius:var(--r);padding:14px 16px;margin-bottom:20px;text-align:left}
+.sum-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;border-bottom:1px solid var(--g100)}
+.sum-row:last-child{border-bottom:none}
+.sk{color:var(--g400)}.sv{font-weight:700;color:var(--g800);text-align:right;max-width:65%;word-break:break-all}
+.sv.in{color:var(--in)}.sv.out{color:var(--out)}.sv.dis{color:var(--dis)}
+.done-btns{display:flex;flex-direction:column;gap:8px;width:100%}
+.btn-label{height:50px;border:none;border-radius:var(--r);font-family:var(--font);font-size:15px;font-weight:700;color:#fff;background:var(--accent);cursor:pointer}
+.btn-next{height:50px;border:1.5px solid var(--g200);border-radius:var(--r);font-family:var(--font);font-size:15px;font-weight:700;color:var(--g800);background:var(--g50);cursor:pointer}
+.btn-sheet{height:44px;border:1.5px solid var(--g200);border-radius:var(--r);font-family:var(--font);font-size:14px;color:var(--g600);background:var(--white);cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px}
+
+/* 라벨 화면 */
+.label-screen{display:none;position:fixed;inset:0;background:#555;z-index:300;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px 0;overflow-y:auto}
+.label-screen.show{display:flex}
+.label-wrap{width:100%;display:flex;flex-direction:column;align-items:center}
+.label-card{width:600px;height:400px;background:#fff;border:none;font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;box-sizing:border-box;padding:40px 40px 60px;
+  transform-origin:top center;
+}
+.label-card-inner{width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.label-top{background:#000;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:10px}
+.label-code{font-size:24px;font-weight:800;color:#fff;letter-spacing:.5px;flex-shrink:0}
+.label-meta-group{display:flex;gap:16px;align-items:baseline}
+.label-meta-item{display:flex;flex-direction:column}
+.label-meta-key{font-size:9px;color:#fff;font-weight:700;letter-spacing:1px}
+.label-meta-val{font-size:12px;font-weight:700;color:#fff}
+.label-mode-badge{font-size:15px;font-weight:700;padding:5px 14px;border-radius:3px;letter-spacing:1px;flex-shrink:0}
+.label-mode-badge.in{background:#fff;color:#000}
+.label-mode-badge.out{background:#888;color:#fff}
+.label-mode-badge.dis{background:#000;color:#fff}
+.label-store-row{padding:10px 20px 6px;flex-shrink:0}
+.label-divider{height:3px;background:#000;margin:0 20px}
+.label-row2{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;margin:0 20px;padding:7px 0;position:relative}
+.label-row2::before{content:'';position:absolute;left:calc(50% - 1.5px);top:5px;bottom:5px;width:3px;background:#000}
+.label-cell{padding:0;display:flex;flex-direction:column;justify-content:center}
+.label-spec-row{padding:7px 20px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.label-key{font-size:10px;color:#000;font-weight:700;letter-spacing:1px;margin-bottom:2px;display:block}
+.label-val{font-size:15px;font-weight:700;color:#000;line-height:1.3;word-break:break-all}
+.label-store-val{font-size:15px;font-weight:700;color:#000}
+.label-footer{padding:5px 20px;text-align:center;font-size:10px;color:#000;letter-spacing:.5px;border-top:3px solid #000;flex-shrink:0}
+.label-actions{display:flex;gap:8px;padding:14px;width:600px}
+.btn-save-label{flex:1;height:48px;border:none;border-radius:var(--r);font-family:var(--font);font-size:15px;font-weight:700;color:#fff;background:var(--accent);cursor:pointer}
+.btn-close-label{width:80px;height:48px;border:1.5px solid var(--g200);border-radius:var(--r);background:var(--white);font-family:var(--font);font-size:14px;color:var(--g600);cursor:pointer}
+
+iframe{border:0 !important}
+.html2canvas-container{border:none !important}
+
+/* TOAST */
+.toast{position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-10px);background:var(--g800);color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:500;opacity:0;transition:all .25s;z-index:400;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--in)}.toast.err{background:var(--out)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="logo"><em id="logo-em">회수품</em> 리스트<span class="logo-ver">ver.1</span></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <button onclick="toggleRelabel()" class="hdr-btn">라벨재출력</button>
+      <button onclick="toggleEditBar()" class="hdr-btn">수정</button>
+      <button onclick="showManual()" class="hdr-btn">매뉴얼</button>
+    </div>
+  </div>
+  <!-- 용량 게이지 -->
+  <div class="cap-bar-wrap">
+    <div class="cap-top"><span>창고 사용량</span><span id="cap-text"></span></div>
+    <div class="cap-bar-bg"><div class="cap-bar-fill" id="cap-fill" style="width:0%"></div></div>
+    <div class="cap-warn" id="cap-warn"></div>
+  </div>
+</div>
+<!-- 탭 토글 - sticky지만 hdr와 별도 div로 분리 -->
+<div class="tab-wrap">
+  <div class="mode-toggle">
+    <button class="mode-btn on-in" id="btn-in"  onclick="setMode('in')">📦 입고</button>
+    <button class="mode-btn"       id="btn-out" onclick="setMode('out')">📤 출고</button>
+    <button class="mode-btn"       id="btn-dis" onclick="setMode('dis')">🗑 폐기</button>
+    <button class="mode-btn"       id="btn-stk" onclick="setMode('stk')">📋 재고</button>
+  </div>
+</div>
+
+<!-- 수정 바 -->
+<div id="edit-bar" style="display:none;background:var(--g50);border-bottom:2px solid var(--g200);padding:8px 16px">
+  <div style="display:flex;gap:8px;align-items:center">
+    <input class="inp mono" id="edit-code-input" type="text" placeholder="수정할 관리번호 (예: 20260507_01)" style="flex:1;font-size:13px;padding:8px 10px">
+    <button id="edit-search-btn" onclick="editSearch()" style="padding:8px 14px;border:none;border-radius:8px;background:var(--in);color:#000;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">조회</button>
+    <button onclick="toggleEditBar()" style="padding:8px 10px;border:1.5px solid var(--g200);border-radius:8px;background:var(--white);font-size:13px;cursor:pointer">✕</button>
+  </div>
+</div>
+<!-- 라벨 재출력 바 -->
+<div id="relabel-bar" style="display:none;background:var(--g50);border-bottom:1px solid var(--g200);padding:8px 16px">
+  <div style="display:flex;gap:8px;align-items:center">
+    <input class="inp mono" id="relabel-code" type="text" placeholder="관리번호 입력 (예: 20260507_01)" style="flex:1;font-size:13px;padding:8px 10px">
+    <button onclick="relabelSearch()" style="padding:8px 14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">라벨 출력</button>
+    <button onclick="document.getElementById('relabel-bar').style.display='none'" style="padding:8px 10px;border:1.5px solid var(--g200);border-radius:8px;background:var(--white);font-size:13px;cursor:pointer">✕</button>
+  </div>
+</div>
+
+<div class="body">
+
+<!-- ══ 입고(회수) 폼 ══ -->
+<div id="form-in">
+  <!-- 회수 매장 -->
+  <div class="card">
+    <div class="card-ttl"><span class="dot in"></span>회수 매장 <span class="req">*</span></div>
+    <input class="inp" id="in-store" type="text" placeholder="예: 갤러리 00점, 맨션 00점, 00백화점 00점" autocomplete="off">
+  </div>
+
+  <!-- 기본 정보 -->
+  <div class="card">
+    <div class="card-ttl"><span class="dot in"></span>기본 정보</div>
+    <div class="field">
+      <label class="lbl">집기 종류(대분류) <span class="req">*</span></label>
+      <input class="inp" id="in-category" type="text" placeholder="예: 모니터, 러그, 롤카펫, 조명, 케노샤, 테크니컬장, 카운터" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="lbl">회수일 <span class="req">*</span></label>
+      <div class="date-row">
+        <input class="date-hidden" id="in-date" type="hidden">
+        <div class="date-wheel" data-date-id="in-date">
+          <div class="date-unit">
+            <button class="date-step" type="button" onclick="stepDatePart('in-date','yy',1)">▲</button>
+            <input class="date-part" id="in-date-yy" type="text" readonly placeholder="YY" aria-label="회수 연도">
+            <button class="date-step" type="button" onclick="stepDatePart('in-date','yy',-1)">▼</button>
+          </div>
+          <div class="date-unit">
+            <button class="date-step" type="button" onclick="stepDatePart('in-date','mm',1)">▲</button>
+            <input class="date-part" id="in-date-mm" type="text" readonly placeholder="MM" aria-label="회수 월">
+            <button class="date-step" type="button" onclick="stepDatePart('in-date','mm',-1)">▼</button>
+          </div>
+          <div class="date-unit">
+            <button class="date-step" type="button" onclick="stepDatePart('in-date','dd',1)">▲</button>
+            <input class="date-part" id="in-date-dd" type="text" readonly placeholder="DD" aria-label="회수 일">
+            <button class="date-step" type="button" onclick="stepDatePart('in-date','dd',-1)">▼</button>
+          </div>
+        </div>
+        <button class="btn-today" onclick="setToday('in-date')">오늘</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lbl">회수 담당자 <span class="req">*</span></label>
+      <div class="qp-wrap">
+        <div class="qp-bar">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('in-worker','worker',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('in-worker','-')">없음</button>
+        </div>
+        <div class="qp-chips" id="qp-in-worker" style="display:none"></div>
+      </div>
+      <input class="inp" id="in-worker" type="text" placeholder="예: 최류정 대리" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="lbl">회수 요청자 <span class="req">*</span></label>
+      <div class="qp-wrap">
+        <div class="qp-bar">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('in-requester','requester',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('in-requester','-')">없음</button>
+        </div>
+        <div class="qp-chips" id="qp-in-requester" style="display:none"></div>
+      </div>
+      <input class="inp" id="in-requester" type="text" placeholder="예: 정윤정 사원, 장한나 사원" autocomplete="off">
+    </div>
+  </div>
+
+  <!-- 수량 -->
+  <div class="card">
+    <div class="card-ttl"><span class="dot in"></span>수량 <span class="req">*</span></div>
+    <div class="qty-row">
+      <button class="qty-btn" onclick="cqty('in',-1)">−</button>
+      <input class="qty-inp" id="in-qty" type="number" value="1" min="1">
+      <button class="qty-btn" onclick="cqty('in',1)">+</button>
+    </div>
+    <div class="qty-hint">
+      📺 모니터 등 대품목 → 수량 1 / 라벨 1장<br>
+      📦 박스 품목 → 수량: 내용물 수량 / 라벨 1장<br>
+      🔖 세트 → 수량 1 / 라벨을 세트 구성품 각각에 부착
+    </div>
+  </div>
+
+  <!-- 상세 정보 -->
+  <div class="card">
+    <div class="card-ttl"><span class="dot in"></span>상세 정보</div>
+    <div class="field">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+        <label class="lbl" style="margin-bottom:0">사양 <span class="req">*</span></label>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('in-spec','spec',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('in-spec','-')">없음</button>
+        </div>
+      </div>
+      <div class="qp-chips" id="qp-in-spec" style="display:none"></div>
+      <textarea class="ta" id="in-spec" rows="4" style="min-height:90px" placeholder="예: SWAN / RQ309 / PINK, 삼성, 제조년월, 모델코드, S/N"></textarea>
+    </div>
+    <div class="field">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+        <label class="lbl" style="margin-bottom:0">사이즈 <span class="req">*</span></label>
+        <button type="button" class="qp-btn none-btn" onclick="setVal('in-size','-')">없음</button>
+      </div>
+      <div class="size-chips">
+        <button type="button" class="size-chip" onclick="setSizeInchInput('in-size')">인치</button>
+        <button type="button" class="size-chip" onclick="setSizeMMInput('in-size')">mm형식 ▸</button>
+      </div>
+      <input class="inp" id="in-size" type="text" placeholder="예: 55인치, 3,000mm x 2,000mm">
+    </div>
+    <div class="field">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+        <label class="lbl" style="margin-bottom:0">구성품 <span class="req">*</span></label>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('in-parts','parts',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('in-parts','-')">없음</button>
+        </div>
+      </div>
+      <div class="qp-chips" id="qp-in-parts" style="display:none"></div>
+      <input class="inp" id="in-parts" type="text" placeholder="예: 리모컨, 전원선, 단자함">
+    </div>
+  </div>
+
+  <!-- 적재 위치 -->
+  <div class="card">
+    <div class="card-ttl"><span class="dot in"></span>적재 위치 <span class="req">*</span></div>
+    <div class="zone-grid">
+      <button class="zone-btn" onclick="selZone('1구역',this)"><span>1</span><small>구역</small></button>
+      <button class="zone-btn" onclick="selZone('2구역',this)"><span>2</span><small>구역</small></button>
+      <button class="zone-btn" onclick="selZone('3구역',this)"><span>3</span><small>구역</small></button>
+      <button class="zone-btn" onclick="selZone('4구역',this)"><span>4</span><small>구역</small></button>
+      <button class="zone-btn" onclick="selZone('5구역',this)"><span>5</span><small>구역</small></button>
+      <button class="zone-btn" onclick="selZone('6구역',this)"><span>6</span><small>구역</small></button>
+    </div>
+    <input type="hidden" id="in-zone" value="">
+  </div>
+
+  <!-- 특이사항 -->
+  <div class="card">
+    <div class="card-ttl"><span class="dot g"></span>특이사항 <span class="req">*</span></div>
+    <div class="qp-wrap">
+      <div class="qp-bar">
+        <button type="button" class="qp-btn rec-btn" onclick="showQP('in-note','note',this)">자주 사용 ▾</button>
+        <button type="button" class="qp-btn none-btn" onclick="setVal('in-note','-')">없음</button>
+      </div>
+      <div class="qp-chips" id="qp-in-note" style="display:none"></div>
+    </div>
+    <textarea class="ta" id="in-note" placeholder="파손 여부, 주의사항 등"></textarea>
+  </div>
+</div><!-- /form-in -->
+
+<!-- ══ 출고 폼 ══ -->
+<div id="form-out" style="display:none">
+  <!-- 품목 연결 -->
+  <div class="search-card out-t">
+    <div class="search-ttl out-t" style="color:#000">📋 출고 품목 연결</div>
+    <div id="out-tab-code">
+      <label class="lbl">관리번호 입력</label>
+      <div style="display:flex;gap:8px">
+        <input class="inp mono" id="out-code" type="text" placeholder="예: 20260501_01" autocomplete="off" oninput="onCodeInput('out',this.value)" style="flex:1">
+        <button onclick="searchByDate('out')" style="padding:0 14px;border:1.5px solid var(--out);border-radius:var(--r-sm);background:var(--out);color:#000;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0">조회</button>
+      </div>
+      <div class="search-results" id="out-date-results" style="margin-top:6px"></div>
+    </div>
+    <div class="linked-preview" id="out-preview">
+      <div class="linked-badge" style="font-size:13px;padding:5px 12px">✅ 품목 연결 완료! 아래 내용을 확인하세요</div>
+      <div class="linked-rows" id="out-prev-rows"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-ttl"><span class="dot out"></span>출고 수량 <span class="req">*</span></div>
+    <div class="qty-row">
+      <button class="qty-btn" onclick="cqty('out',-1)">−</button>
+      <input class="qty-inp" id="out-qty" type="number" value="1" min="1">
+      <button class="qty-btn" onclick="cqty('out',1)">+</button>
+    </div>
+    <div class="qty-hint" id="out-qty-hint" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-ttl"><span class="dot out"></span>출고지 <span class="req">*</span></div>
+    <input class="inp" id="out-dest" type="text" placeholder="예: 강남현장, 본사 창고">
+  </div>
+  <div class="card">
+    <div class="card-ttl"><span class="dot out"></span>출고일 <span class="req">*</span></div>
+    <div class="date-row">
+      <input class="date-hidden" id="out-date" type="hidden">
+      <div class="date-wheel" data-date-id="out-date">
+        <div class="date-unit">
+          <button class="date-step" type="button" onclick="stepDatePart('out-date','yy',1)">▲</button>
+          <input class="date-part" id="out-date-yy" type="text" readonly placeholder="YY" aria-label="출고 연도">
+          <button class="date-step" type="button" onclick="stepDatePart('out-date','yy',-1)">▼</button>
+        </div>
+        <div class="date-unit">
+          <button class="date-step" type="button" onclick="stepDatePart('out-date','mm',1)">▲</button>
+          <input class="date-part" id="out-date-mm" type="text" readonly placeholder="MM" aria-label="출고 월">
+          <button class="date-step" type="button" onclick="stepDatePart('out-date','mm',-1)">▼</button>
+        </div>
+        <div class="date-unit">
+          <button class="date-step" type="button" onclick="stepDatePart('out-date','dd',1)">▲</button>
+          <input class="date-part" id="out-date-dd" type="text" readonly placeholder="DD" aria-label="출고 일">
+          <button class="date-step" type="button" onclick="stepDatePart('out-date','dd',-1)">▼</button>
+        </div>
+      </div>
+      <button class="btn-today" onclick="setToday('out-date')">오늘</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-ttl"><span class="dot out"></span>출고 담당자 <span class="req">*</span></div>
+    <div class="field">
+      <label class="lbl">출고 담당자 <span class="req">*</span></label>
+      <div class="qp-wrap">
+        <div class="qp-bar">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('out-worker','worker',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('out-worker','-')">없음</button>
+        </div>
+        <div class="qp-chips" id="qp-out-worker" style="display:none"></div>
+      </div>
+      <input class="inp" id="out-worker" type="text" placeholder="예: 최류정 대리" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="lbl">출고 요청자 <span class="req">*</span></label>
+      <div class="qp-wrap">
+        <div class="qp-bar">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('out-requester','requester',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('out-requester','-')">없음</button>
+        </div>
+        <div class="qp-chips" id="qp-out-requester" style="display:none"></div>
+      </div>
+      <input class="inp" id="out-requester" type="text" placeholder="예: 정윤정 사원, 장한나 사원" autocomplete="off">
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-ttl"><span class="dot g"></span>특이사항</div>
+    <div class="qp-wrap">
+      <div class="qp-bar">
+        <button type="button" class="qp-btn rec-btn" onclick="showQP('out-note','note',this)">자주 사용 ▾</button>
+        <button type="button" class="qp-btn none-btn" onclick="setVal('out-note','-')">없음</button>
+      </div>
+      <div class="qp-chips" id="qp-out-note" style="display:none"></div>
+    </div>
+    <textarea class="ta" id="out-note" placeholder="전달 메모, 인수자 등"></textarea>
+  </div>
+</div><!-- /form-out -->
+
+<!-- ══ 폐기 폼 ══ -->
+<div id="form-dis" style="display:none">
+  <!-- 품목 연결 -->
+  <div class="search-card dis">
+    <div class="search-ttl dis" style="color:#000">🗑 폐기 품목 연결</div>
+    <div id="dis-tab-code">
+      <label class="lbl">관리번호 입력</label>
+      <div style="display:flex;gap:8px">
+        <input class="inp mono" id="dis-code" type="text" placeholder="예: 20260501_01" autocomplete="off" oninput="onCodeInput('dis',this.value)" style="flex:1">
+        <button onclick="searchByDate('dis')" style="padding:0 14px;border:1.5px solid var(--dis);border-radius:var(--r-sm);background:var(--dis);color:#000;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0">조회</button>
+      </div>
+      <div class="search-results" id="dis-date-results" style="margin-top:6px"></div>
+    </div>
+    <div class="linked-preview dis-t" id="dis-preview">
+      <div class="linked-badge dis-t" style="font-size:13px;padding:5px 12px">✅ 품목 연결 완료! 아래 내용을 확인하세요</div>
+      <div class="linked-rows" id="dis-prev-rows"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-ttl"><span class="dot dis"></span>폐기 수량 <span class="req">*</span></div>
+    <div class="qty-row">
+      <button class="qty-btn" onclick="cqty('dis',-1)">−</button>
+      <input class="qty-inp" id="dis-qty" type="number" value="1" min="1">
+      <button class="qty-btn" onclick="cqty('dis',1)">+</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-ttl"><span class="dot dis"></span>폐기 사유 <span class="req">*</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <button class="reason-btn" onclick="selReason('파손',this)">파손</button>
+      <button class="reason-btn" onclick="selReason('노후/수명',this)">노후/수명</button>
+      <button class="reason-btn" onclick="selReason('오염',this)">오염</button>
+      <button class="reason-btn" onclick="selReason('분실',this)">분실</button>
+      <button class="reason-btn" onclick="selReason('불량',this)">불량</button>
+      <button class="reason-btn" onclick="selReason('기타',this)">기타</button>
+    </div>
+    <input type="hidden" id="dis-reason" value="">
+  </div>
+  <div class="card">
+    <div class="card-ttl"><span class="dot dis"></span>폐기일 <span class="req">*</span></div>
+    <div class="date-row">
+      <input class="date-hidden" id="dis-date" type="hidden">
+      <div class="date-wheel" data-date-id="dis-date">
+        <div class="date-unit">
+          <button class="date-step" type="button" onclick="stepDatePart('dis-date','yy',1)">▲</button>
+          <input class="date-part" id="dis-date-yy" type="text" readonly placeholder="YY" aria-label="폐기 연도">
+          <button class="date-step" type="button" onclick="stepDatePart('dis-date','yy',-1)">▼</button>
+        </div>
+        <div class="date-unit">
+          <button class="date-step" type="button" onclick="stepDatePart('dis-date','mm',1)">▲</button>
+          <input class="date-part" id="dis-date-mm" type="text" readonly placeholder="MM" aria-label="폐기 월">
+          <button class="date-step" type="button" onclick="stepDatePart('dis-date','mm',-1)">▼</button>
+        </div>
+        <div class="date-unit">
+          <button class="date-step" type="button" onclick="stepDatePart('dis-date','dd',1)">▲</button>
+          <input class="date-part" id="dis-date-dd" type="text" readonly placeholder="DD" aria-label="폐기 일">
+          <button class="date-step" type="button" onclick="stepDatePart('dis-date','dd',-1)">▼</button>
+        </div>
+      </div>
+      <button class="btn-today" onclick="setToday('dis-date')">오늘</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-ttl"><span class="dot dis"></span>담당자 <span class="req">*</span></div>
+    <div class="field">
+      <label class="lbl">폐기 담당자 <span class="req">*</span></label>
+      <div class="qp-wrap">
+        <div class="qp-bar">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('dis-worker','worker',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('dis-worker','-')">없음</button>
+        </div>
+        <div class="qp-chips" id="qp-dis-worker" style="display:none"></div>
+      </div>
+      <input class="inp" id="dis-worker" type="text" placeholder="예: 최류정 대리" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="lbl">폐기 요청자 <span class="req">*</span></label>
+      <div class="qp-wrap">
+        <div class="qp-bar">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('dis-requester','requester',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('dis-requester','-')">없음</button>
+        </div>
+        <div class="qp-chips" id="qp-dis-requester" style="display:none"></div>
+      </div>
+      <input class="inp" id="dis-requester" type="text" placeholder="예: 정윤정 사원, 장한나 사원" autocomplete="off">
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-ttl"><span class="dot g"></span>특이사항</div>
+    <div class="qp-bar" style="margin-bottom:8px">
+      <button type="button" class="qp-btn rec-btn" onclick="showQP('dis-note','note',this)">자주 사용 ▾</button>
+      <button type="button" class="qp-btn none-btn" onclick="setVal('dis-note','-')">없음</button>
+    </div>
+    <div class="qp-chips" id="qp-dis-note" style="display:none"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+      <button type="button" class="phrase-btn" onclick="addPhrase('dis-note','현장 폐기 처리')">현장 폐기 처리</button>
+      <button type="button" class="phrase-btn" onclick="addPhrase('dis-note','수거 업체 인계')">수거 업체 인계</button>
+      <button type="button" class="phrase-btn" onclick="addPhrase('dis-note','창고 내 처리')">창고 내 처리</button>
+      <button type="button" class="phrase-btn" onclick="addPhrase('dis-note','사진 촬영 완료')">사진 촬영 완료</button>
+    </div>
+    <textarea class="ta" id="dis-note" placeholder="처리 방법, 전달사항 등"></textarea>
+  </div>
+</div><!-- /form-dis -->
+
+<!-- 재고 탭 -->
+<div id="form-stk" style="display:none">
+  <div class="card">
+    <div class="stk-filter" id="stk-filter">
+      <button class="stk-filter-btn sel" onclick="filterStk('all',this)">전체</button>
+      <button class="stk-filter-btn" onclick="filterStk('1구역',this)">1구역</button>
+      <button class="stk-filter-btn" onclick="filterStk('2구역',this)">2구역</button>
+      <button class="stk-filter-btn" onclick="filterStk('3구역',this)">3구역</button>
+      <button class="stk-filter-btn" onclick="filterStk('4구역',this)">4구역</button>
+      <button class="stk-filter-btn" onclick="filterStk('5구역',this)">5구역</button>
+      <button class="stk-filter-btn" onclick="filterStk('6구역',this)">6구역</button>
+    </div>
+    <div class="stk-list" id="stk-list">
+      <div class="stk-empty">재고를 불러오는 중...</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /body -->
+
+<!-- SUBMIT BAR -->
+<div class="submit-bar">
+  <button class="btn-reset" onclick="resetAll()">↺</button>
+  <button class="btn-sub in-mode" id="btn-sub" onclick="submit()">📦 입고 등록</button>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-txt">구글 시트에 기록 중...</div>
+</div>
+
+<!-- 완료 화면 -->
+<div class="done-screen" id="done-screen">
+  <div class="done-badge in" id="done-badge">✅</div>
+  <div class="done-title" id="done-title">회수(입고) 등록 완료</div>
+  <div class="done-sub">구글 시트에 자동 저장되었습니다</div>
+  <div class="code-box">
+    <div class="code-lbl">관리번호</div>
+    <div class="code-num" id="done-code">-</div>
+    <div class="write-prompt">
+      <div class="write-ico">✏️</div>
+      <div class="write-txt" id="write-txt">아래 라벨 보기를 눌러 캡처 후 프린터로 출력,<br>제품이 보이는 부분에 부착해주세요.</div>
+    </div>
+    <button class="copy-btn" id="copy-btn" onclick="copyCode()">복사</button>
+  </div>
+  <div class="done-summary" id="done-summary"></div>
+  <div class="done-btns">
+    <button class="btn-label" id="btn-label" onclick="showLabel()">🏷 라벨 보기</button>
+    <button class="btn-next" onclick="nextE()">다음 항목 등록하기</button>
+    <a class="btn-sheet" id="sheet-link" href="https://docs.google.com/spreadsheets/d/16xb1o_Lw7_EyyVkz1tAsrU6DjMAHHQt936ySWvSqGns/edit" target="_blank">📊 구글 시트에서 확인</a>
+  </div>
+</div>
+
+<!-- 라벨 화면 (가로형 100x150) -->
+<div class="label-screen" id="label-screen">
+  <div class="label-wrap" id="label-wrap">
+  <div class="label-card" id="label-card">
+  <div class="label-card-inner">
+    <div class="label-top">
+      <div class="label-code" id="lbl-code">-</div>
+      <div class="label-meta-group">
+        <div class="label-meta-item">
+          <span class="label-meta-key" id="lbl-date-key">입고일자</span>
+          <span class="label-meta-val" id="lbl-date">-</span>
+        </div>
+        <div class="label-meta-item">
+          <span class="label-meta-key">담당자</span>
+          <span class="label-meta-val" id="lbl-worker">-</span>
+        </div>
+      </div>
+      <div class="label-mode-badge in" id="lbl-badge">회수</div>
+    </div>
+
+    <div class="label-store-row">
+      <span class="label-key">회수 매장</span>
+      <div class="label-store-val" id="lbl-store">-</div>
+    </div>
+
+    <div class="label-divider"></div>
+
+    <div class="label-row2">
+      <div class="label-cell br">
+        <span class="label-key">집기 종류</span>
+        <span class="label-val" id="lbl-category">-</span>
+      </div>
+      <div class="label-cell">
+        <span class="label-key">수량</span>
+        <span class="label-val" id="lbl-qty">-</span>
+      </div>
+    </div>
+
+    <div class="label-divider"></div>
+
+    <div class="label-spec-row">
+      <span class="label-key">사양</span>
+      <div class="label-val" id="lbl-spec">-</div>
+    </div>
+
+    <div class="label-divider"></div>
+
+    <div class="label-row2">
+      <div class="label-cell br">
+        <span class="label-key">사이즈</span>
+        <span class="label-val" id="lbl-size">-</span>
+      </div>
+      <div class="label-cell">
+        <span class="label-key" id="lbl-last-key">적재 위치</span>
+        <span class="label-val" id="lbl-last-val">-</span>
+      </div>
+    </div>
+
+    <div class="label-footer">(주)밀리미터에이아이</div>
+  </div><!-- /label-card-inner -->
+  </div><!-- /label-card -->
+  </div><!-- /label-wrap -->
+  <div class="label-actions">
+    <button class="btn-save-label" onclick="saveLabel()">⬇ 라벨 저장</button>
+    <button class="btn-close-label" onclick="closeLabel()">닫기</button>
+  </div>
+</div>
+
+
+
+<!-- ✏️ 수정 화면 -->
+<div class="edit-screen" id="edit-screen">
+  <div class="edit-hdr">
+    <div class="edit-hdr-top">
+      <div class="edit-hdr-title">✏️ 입고 정보 수정</div>
+      <button class="edit-close" onclick="closeEdit()">✕</button>
+    </div>
+    <div class="edit-hdr-code" id="edit-hdr-code"></div>
+  </div>
+  <div class="edit-body">
+    <!-- 집기 종류 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot in"></span>집기 종류 <span class="req">*</span></div>
+      <input class="inp" id="edit-category" type="text" placeholder="예: 모니터, 러그, 카펫, 조명" autocomplete="off">
+    </div>
+    <!-- 회수 매장 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot in"></span>회수 매장 <span class="req">*</span></div>
+      <input class="inp" id="edit-store" type="text" placeholder="예: 갤러리 00점, 맨션 00점" autocomplete="off">
+    </div>
+    <!-- 회수일 (수정 불가) -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot in"></span>회수일</div>
+      <div style="background:#fff9c4;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 13px;font-size:12px;color:#9A9A9A;line-height:1.6;margin-bottom:8px">
+        ⚠️ <strong>회수일은 수정할 수 없어요.</strong><br>날짜 변경이 필요하면 이 항목을 <strong>삭제 후 다시 등록</strong>해주세요.<br><span style="font-size:11px;color:#9A9A9A">(관리번호가 날짜 기반이라 변경 시 연결번호 불일치가 생겨요)</span>
+      </div>
+      <div style="background:var(--g50);border:1.5px solid var(--g200);border-radius:10px;padding:10px 13px;font-size:14px;font-weight:700;color:var(--g600);font-family:'JetBrains Mono',monospace" id="edit-date-display">-</div>
+      <input type="hidden" id="edit-date">
+    </div>
+    <!-- 담당자 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot in"></span>회수 담당자 <span class="req">*</span></div>
+      <div class="qp-wrap">
+        <div class="qp-bar">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('edit-worker','worker',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('edit-worker','-')">없음</button>
+        </div>
+        <div class="qp-chips" id="qp-edit-worker" style="display:none"></div>
+      </div>
+      <input class="inp" id="edit-worker" type="text" placeholder="예: 최류정 대리" autocomplete="off">
+    </div>
+    <!-- 수량 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot in"></span>수량 <span class="req">*</span></div>
+      <div class="qty-row">
+        <button class="qty-btn" onclick="cqty('edit',-1)">−</button>
+        <input class="qty-inp" id="edit-qty" type="number" value="1" min="1">
+        <button class="qty-btn" onclick="cqty('edit',1)">+</button>
+      </div>
+    </div>
+    <!-- 사양 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot g"></span>상세 정보</div>
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+          <label class="lbl" style="margin-bottom:0">사양</label>
+          <div style="display:flex;gap:5px">
+            <button type="button" class="qp-btn rec-btn" onclick="showQP('edit-spec','spec',this)">자주 사용 ▾</button>
+            <button type="button" class="qp-btn none-btn" onclick="setVal('edit-spec','-')">없음</button>
+          </div>
+        </div>
+        <div class="qp-chips" id="qp-edit-spec" style="display:none"></div>
+        <textarea class="ta" id="edit-spec" placeholder="예: SWAN/RQ309/PINK, 삼성 제조년월 모델코드 S/N"></textarea>
+      </div>
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+          <label class="lbl" style="margin-bottom:0">사이즈</label>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('edit-size','-')">없음</button>
+        </div>
+        <div class="size-chips">
+          <button type="button" class="size-chip" onclick="setSizeInchInput('edit-size')">인치</button>
+          <button type="button" class="size-chip" onclick="setSizeMMInput('edit-size')">mm형식 ▸</button>
+        </div>
+        <input class="inp" id="edit-size" type="text" placeholder="예: 55인치, 3,000mm x 2,000mm">
+      </div>
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+          <label class="lbl" style="margin-bottom:0">구성품</label>
+          <div style="display:flex;gap:5px">
+            <button type="button" class="qp-btn rec-btn" onclick="showQP('edit-parts','parts',this)">자주 사용 ▾</button>
+            <button type="button" class="qp-btn none-btn" onclick="setVal('edit-parts','-')">없음</button>
+          </div>
+        </div>
+        <div class="qp-chips" id="qp-edit-parts" style="display:none"></div>
+        <input class="inp" id="edit-parts" type="text" placeholder="예: 리모컨, 전원선, 단자함">
+      </div>
+    </div>
+    <!-- 적재 위치 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot g"></span>적재 위치</div>
+      <div class="zone-grid">
+        <button class="zone-btn" onclick="selEditZone('1구역',this)"><span>1</span><small>구역</small></button>
+        <button class="zone-btn" onclick="selEditZone('2구역',this)"><span>2</span><small>구역</small></button>
+        <button class="zone-btn" onclick="selEditZone('3구역',this)"><span>3</span><small>구역</small></button>
+        <button class="zone-btn" onclick="selEditZone('4구역',this)"><span>4</span><small>구역</small></button>
+        <button class="zone-btn" onclick="selEditZone('5구역',this)"><span>5</span><small>구역</small></button>
+        <button class="zone-btn" onclick="selEditZone('6구역',this)"><span>6</span><small>구역</small></button>
+      </div>
+      <input type="hidden" id="edit-zone">
+    </div>
+    <!-- 특이사항 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot g"></span>특이사항</div>
+      <div class="qp-wrap">
+        <div class="qp-bar">
+          <button type="button" class="qp-btn rec-btn" onclick="showQP('edit-note','note',this)">자주 사용 ▾</button>
+          <button type="button" class="qp-btn none-btn" onclick="setVal('edit-note','-')">없음</button>
+        </div>
+        <div class="qp-chips" id="qp-edit-note" style="display:none"></div>
+      </div>
+      <textarea class="ta" id="edit-note" placeholder="파손 여부, 주의사항 등"></textarea>
+    </div>
+    <!-- 수정 사유 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot g"></span>수정 사유 <span class="req">*</span></div>
+      <input class="inp" id="edit-reason" type="text" placeholder="예: 사양 오기입, 위치 변경 등" autocomplete="off">
+    </div>
+    <!-- 수정 담당자 -->
+    <div class="card">
+      <div class="card-ttl"><span class="dot g"></span>수정 담당자 <span class="req">*</span></div>
+      <input class="inp" id="edit-modifier" type="text" placeholder="수정한 사람 이름 (예: 최류정 대리)" autocomplete="off">
+    </div>
+  </div>
+  <!-- 저장/삭제 버튼 -->
+  <div class="edit-submit-bar">
+    <button class="btn-edit-del" onclick="deleteItem()" title="삭제">🗑</button>
+    <button class="btn-edit-save" onclick="saveEdit()">✏️ 수정 저장</button>
+  </div>
+</div>
+
+<!-- 매뉴얼 화면 -->
+<div class="manual-screen" id="manual-screen">
+  <div class="manual-hdr">
+    <div class="manual-hdr-title">📋 매뉴얼</div>
+    <button class="manual-close" onclick="closeManual()">✕</button>
+  </div>
+  <div class="manual-tabs" id="manual-tabs">
+    <button class="manual-tab active" onclick="switchManualTab(0)">📦 입고</button>
+    <button class="manual-tab" onclick="switchManualTab(1)">📤 출고</button>
+    <button class="manual-tab" onclick="switchManualTab(2)">🗑 폐기</button>
+    <button class="manual-tab" onclick="switchManualTab(3)">✍️ 기재요령</button>
+    <button class="manual-tab" onclick="switchManualTab(4)">🏭 시스템</button>
+  </div>
+
+  <!-- 탭0: 입고 -->
+  <div class="manual-body" id="mtab-0">
+    <div class="m-section">
+      <div class="m-h1">📦 입고(회수) 프로세스</div>
+      <div class="m-h2">회수 담당자 현장 순서</div>
+      <div class="m-step"><div class="m-step-num">1</div><div class="m-step-txt"><strong>포장 전</strong> 집기 상태 사진 촬영</div></div>
+      <div class="m-step"><div class="m-step-num">2</div><div class="m-step-txt">창고 적재 후 <strong>이 앱에서 입고 등록</strong></div></div>
+      <div class="m-step"><div class="m-step-num">3</div><div class="m-step-txt">등록 완료 후 <strong>라벨 출력 → 집기에 부착</strong></div></div>
+      <div class="m-step"><div class="m-step-num">4</div><div class="m-step-txt">라벨이 보이도록 <strong>적재 위치 사진 촬영</strong></div></div>
+      <div class="m-step"><div class="m-step-num">5</div><div class="m-step-txt">단톡방에 <strong>포장 전 사진 + 적재 위치 사진</strong> 업로드</div></div>
+
+      <div class="m-h2">리스트 관리자 확인 순서</div>
+      <div class="m-step"><div class="m-step-num">1</div><div class="m-step-txt">단톡방 사진과 <strong>회수품 시트 내용 일치</strong> 여부 확인</div></div>
+      <div class="m-step"><div class="m-step-num">2</div><div class="m-step-txt">수정 필요 시 현장담당자에게 <strong>리스트 및 라벨 수정 요청</strong></div></div>
+
+      <div class="m-note tip">💡 <strong>입고 등록 시 필수 입력:</strong> 집기 종류, 회수 매장, 회수일, 회수 담당자, 회수 요청자, 수량, 사양, 적재위치</div>
+    </div>
+
+    <div class="m-section">
+      <div class="m-h1">🗺 적재 위치 (구역)</div>
+      <div class="m-zone-grid">
+        <div class="m-zone-box">1<small>A구역</small></div>
+        <div class="m-zone-box">2<small>B구역</small></div>
+        <div class="m-zone-box">3<small>C구역</small></div>
+        <div class="m-zone-box">6<small>F구역</small></div>
+        <div class="m-zone-box">5<small>E구역</small></div>
+        <div class="m-zone-box">4<small>D구역</small></div>
+      </div>
+      <div class="m-note">창고는 6구역으로 나뉩니다. 적재 후 반드시 위치를 선택해주세요.</div>
+    </div>
+  </div>
+
+  <!-- 탭1: 출고 -->
+  <div class="manual-body" id="mtab-1" style="display:none">
+    <div class="m-section">
+      <div class="m-h1">📤 출고 프로세스</div>
+      <div class="m-h2">출고 담당자 순서</div>
+      <div class="m-step"><div class="m-step-num out">1</div><div class="m-step-txt">출고 전 <strong>라벨(회수품 용지)이 보이도록</strong> 집기 사진 촬영</div></div>
+      <div class="m-step"><div class="m-step-num out">2</div><div class="m-step-txt">이 앱에서 <strong>출고 등록</strong> — 원본 입고 관리번호 연결 필수</div></div>
+      <div class="m-step"><div class="m-step-num out">3</div><div class="m-step-txt">단톡방에 <strong>사용 현장명 + 사진</strong> 업로드</div></div>
+
+      <div class="m-h2">리스트 관리자 확인</div>
+      <div class="m-step"><div class="m-step-num out">1</div><div class="m-step-txt">단톡방 사진 확인</div></div>
+      <div class="m-step"><div class="m-step-num out">2</div><div class="m-step-txt">리스트와 출고 내용 <strong>일치 여부</strong> 확인</div></div>
+
+      <div class="m-note warn">⚠️ 출고 등록 시 반드시 원본 입고 관리번호를 연결해야 재고가 정확히 차감됩니다.</div>
+
+      <div class="m-h2">시몬스 출고 요청 시</div>
+      <div class="m-note">스프레드시트에서 필요한 집기 넘버를 확인 후 품목명과 함께 요청해주세요.</div>
+    </div>
+  </div>
+
+  <!-- 탭2: 폐기 -->
+  <div class="manual-body" id="mtab-2" style="display:none">
+    <div class="m-section">
+      <div class="m-h1">🗑 폐기 프로세스</div>
+      <div class="m-step"><div class="m-step-num dis">1</div><div class="m-step-txt">폐기 대상 확인 — <strong>2년 이상 적재 집기</strong> 우선 검토</div></div>
+      <div class="m-step"><div class="m-step-num dis">2</div><div class="m-step-txt">이 앱에서 <strong>폐기 등록</strong> — 원본 입고 관리번호 연결</div></div>
+      <div class="m-step"><div class="m-step-num dis">3</div><div class="m-step-txt">폐기 사유 및 처리 방법 메모 입력</div></div>
+
+      <div class="m-h2">관리 기준</div>
+      <div class="m-note warn">🚨 <strong>폐기 검토 기준</strong><br>• 2년 이상 적재된 집기<br>• 창고 적재량이 모니터 10ea 이상 or 단프라 320ea(80%) 이상일 경우 일부 폐기 또는 이동</div>
+      <div class="m-note">📅 <strong>정기 점검</strong><br>• 월 1회: 창고 방문하여 실제 수량 ↔ 리스트 교차 확인<br>• 연 1회: 장기 적재 집기 검토</div>
+    </div>
+  </div>
+
+  <!-- 탭3: 기재요령 -->
+  <div class="manual-body" id="mtab-3" style="display:none">
+    <div class="m-section">
+      <div class="m-h1">✍️ 항목별 기재요령</div>
+
+      <div class="m-h2">회수 매장</div>
+      <div class="m-chip-row">
+        <span class="m-chip">갤러리 00점</span>
+        <span class="m-chip">맨션 00점</span>
+        <span class="m-chip">00백화점 00점</span>
+      </div>
+
+      <div class="m-h2">집기 종류</div>
+      <div class="m-chip-row">
+        <span class="m-chip">모니터</span><span class="m-chip">러그</span><span class="m-chip">카펫</span>
+        <span class="m-chip">조명</span><span class="m-chip">케노샤</span><span class="m-chip">테크니컬장</span>
+        <span class="m-chip">카운터</span>
+      </div>
+
+      <table class="m-table">
+        <tr><th>집기 종류</th><th>사양 기재 방법</th></tr>
+        <tr>
+          <td>러그 / 카펫</td>
+          <td>브랜드 / 코드 / 색상<br><span class="m-ex">SWAN / RQ309 / PINK</span><br><span class="m-ex">KOLON / DC9112 / BLACK</span><br><span class="m-ex">TUFTING RUG</span></td>
+        </tr>
+        <tr>
+          <td>모니터</td>
+          <td>제조년월, 모델코드, S/N<br><span class="m-ex">삼성 / 2024.03 / LF24T35 / SN123</span></td>
+        </tr>
+        <tr>
+          <td>조명</td>
+          <td>안정기 유무<br><span class="m-ex">화이트 안정기O</span> / <span class="m-ex">블랙 안정기X</span></td>
+        </tr>
+        <tr>
+          <td>테크니컬장<br>케노샤홈장</td>
+          <td>구성 내용<br><span class="m-ex">이불걸이 화이트</span> / <span class="m-ex">베개받침대 아연</span></td>
+        </tr>
+        <tr>
+          <td>콘센트<br>시몬스 커버</td>
+          <td>구 수 및 종류<br><span class="m-ex">2구 콘센트</span> / <span class="m-ex">1구 스위치</span> / <span class="m-ex">그라체 1구 화이트</span></td>
+        </tr>
+        <tr>
+          <td>사인</td>
+          <td>내용<br><span class="m-ex">계단주의</span> / <span class="m-ex">N32=VEGAN</span></td>
+        </tr>
+      </table>
+
+      <div class="m-h2">사이즈</div>
+      <div class="m-chip-row">
+        <span class="m-chip">44인치</span>
+        <span class="m-chip">3,000mm x 2,000mm</span>
+      </div>
+
+      <div class="m-h2">구성품</div>
+      <div class="m-chip-row">
+        <span class="m-chip">리모컨</span><span class="m-chip">전원선</span><span class="m-chip">단자함</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭4: 시스템 -->
+  <div class="manual-body" id="mtab-4" style="display:none">
+    <div class="m-section">
+      <div class="m-h1">🏭 시스템 구성</div>
+      <table class="m-table">
+        <tr><th>구성요소</th><th>설명</th></tr>
+        <tr><td>📱 이 앱</td><td>현장에서 스마트폰으로 입·출고·폐기 등록</td></tr>
+        <tr><td>⚙️ Apps Script</td><td>데이터 처리 서버 (자동 연동)</td></tr>
+        <tr><td>📊 구글 시트</td><td>모든 데이터 저장 및 재고 현황 확인</td></tr>
+      </table>
+
+      <div class="m-h2">관리번호 형식</div>
+      <div class="m-note"><span style="font-family:var(--mono);font-size:14px;font-weight:700">20260507_01</span><br>날짜(YYYYMMDD) + 순번(01, 02...)</div>
+
+      <div class="m-h2">구글 시트 바로가기</div>
+      <a href="https://docs.google.com/spreadsheets/d/16xb1o_Lw7_EyyVkz1tAsrU6DjMAHHQt936ySWvSqGns/edit" target="_blank"
+        style="display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;background:var(--g50);border:1.5px solid var(--g200);border-radius:var(--r);font-size:14px;font-weight:700;color:var(--accent);text-decoration:none;margin-bottom:8px">
+        📊 구글 시트 열기
+      </a>
+
+      <div class="m-h2">라벨 재출력</div>
+      <div class="m-note">화면 우상단 <strong>🏷 라벨재출력</strong> 버튼 → 관리번호 입력 → 라벨 출력</div>
+
+      <div class="m-h2">시몬스 입고 요청 시</div>
+      <div class="m-note warn">품목명을 정확히 기재하여 요청하고, 창고 적재 가능 수량을 사전에 확인해주세요.</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 삭제 확인 모달 -->
+<div id="delete-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;padding:16px;overflow-y:auto">
+  <div style="background:#fff;border-radius:16px;padding:22px 18px;width:100%;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,.18);margin:auto">
+    <div style="font-size:28px;text-align:center;margin-bottom:10px">🗑</div>
+    <div style="font-size:16px;font-weight:900;color:#000000;text-align:center;margin-bottom:4px">삭제 방법을 선택해주세요</div>
+    <div style="background:var(--out-bg);border:1.5px solid #4A8FC4;border-radius:10px;padding:8px 14px;margin:12px 0;text-align:center">
+      <div style="font-size:10px;color:#000;font-weight:700;margin-bottom:2px">대상 관리번호</div>
+      <div id="del-code-txt" style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:#000;letter-spacing:1px"></div>
+    </div>
+
+    <!-- 케이스 A: 출고/폐기 취소 -->
+    <div id="del-case-a" onclick="selectDelCase('a')"
+      style="border:2px solid var(--g200);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:border-color .15s">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <div id="del-radio-a" style="width:16px;height:16px;border-radius:50%;border:2px solid var(--g200);flex-shrink:0"></div>
+        <div style="font-size:13px;font-weight:800;color:#000000">출고 / 폐기 기록 취소</div>
+      </div>
+      <div style="font-size:12px;color:var(--g600);padding-left:24px;line-height:1.5">
+        잘못 등록한 출고·폐기 기록을 <strong>취소</strong>하고<br>재고 수량을 원래대로 <strong>복원</strong>합니다.<br>
+        <span style="color:var(--accent);font-size:11px">→ 회수품_로그 해당 행 상태: <strong>취소</strong></span>
+      </div>
+      <div id="del-a-linked" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid #eee">
+        <label style="font-size:11px;font-weight:700;color:var(--g600);display:block;margin-bottom:4px">취소할 출고/폐기 관리번호</label>
+        <input id="del-linked-code" type="text" placeholder="예: 20260511_02 (출고·폐기 번호)"
+          style="width:100%;border:1.5px solid var(--g200);border-radius:8px;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#000000;outline:none;background:var(--g50);box-sizing:border-box">
+      </div>
+    </div>
+
+    <!-- 케이스 B: 잔여 재고 삭제 -->
+    <div id="del-case-b" onclick="selectDelCase('b')"
+      style="border:2px solid var(--g200);border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer;transition:border-color .15s">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <div id="del-radio-b" style="width:16px;height:16px;border-radius:50%;border:2px solid var(--g200);flex-shrink:0"></div>
+        <div style="font-size:13px;font-weight:800;color:#000000">입고 기록 전체 삭제</div>
+      </div>
+      <div style="font-size:12px;color:var(--g600);padding-left:24px;line-height:1.5">
+        입고 자체를 <strong>없던 것으로</strong> 처리합니다.<br>재고에서 제거되고 출고·폐기 이력은 유지돼요.<br>
+        <span style="color:#000;font-size:11px">→ 회수품_로그 상태: <strong>삭제</strong> / 재고 제거</span>
+      </div>
+    </div>
+
+    <!-- 담당자 입력 -->
+    <div style="margin-bottom:8px">
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--g600);margin-bottom:5px">삭제/취소 사유 <span style="color:#000">*</span></label>
+      <input id="del-reason-inp" type="text" placeholder="예: 오기입, 테스트 데이터 등"
+        style="width:100%;border:1.5px solid var(--g200);border-radius:10px;padding:10px 12px;font-family:'Noto Sans KR',sans-serif;font-size:14px;color:#000000;outline:none;background:var(--g50);box-sizing:border-box"
+        oninput="this.style.borderColor=this.value.trim()?'var(--in)':'var(--g200)'">
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--g600);margin-bottom:5px">처리 담당자 <span style="color:#000">*</span></label>
+      <input id="del-worker-inp" type="text" placeholder="예: 최류정 대리"
+        style="width:100%;border:1.5px solid var(--g200);border-radius:10px;padding:10px 12px;font-family:'Noto Sans KR',sans-serif;font-size:14px;color:#000000;outline:none;background:var(--g50);box-sizing:border-box"
+        oninput="this.style.borderColor=this.value.trim()?'var(--in)':'var(--g200)'">
+    </div>
+
+    <div style="display:flex;gap:8px">
+      <button onclick="closeDeleteModal()" style="flex:1;height:46px;border:1.5px solid var(--g200);border-radius:12px;background:#fff;font-family:'Noto Sans KR',sans-serif;font-size:14px;font-weight:700;color:var(--g600);cursor:pointer">취소</button>
+      <button onclick="confirmDelete()" style="flex:1;height:46px;border:none;border-radius:12px;background:#4A8FC4;font-family:'Noto Sans KR',sans-serif;font-size:14px;font-weight:700;color:#fff;cursor:pointer">처리</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+// ── 설정 ──────────────────────────────────────────────────────
+const APPS_URL  = 'https://script.google.com/macros/s/AKfycbxenQdHSK6aUIE4Iq8342sCa_qbLCm8fsXjeKTdN9TQl3sorV6FIJwSFUI_07KwhuQt_g/exec';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/16xb1o_Lw7_EyyVkz1tAsrU6DjMAHHQt936ySWvSqGns/edit';
+
+let mode = 'in', linked = null, curCode = '';
+
+// ── 날짜 ──────────────────────────────────────────────────────
+function getShortDate() {
+  const d = new Date();
+  return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+}
+function getDispDate() {
+  const d = new Date(), w = ['일','월','화','수','목','금','토'];
+  return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${w[d.getDay()]}`;
+}
+const _dp = document.getElementById('date-pill');
+if (_dp) _dp.textContent = getDispDate();
+// hdr 높이 측정 → tab-wrap top 동적 설정
+function updateTabTop() {
+  const hdr = document.querySelector('.hdr');
+  if (hdr) document.querySelector('.tab-wrap').style.top = hdr.offsetHeight + 'px';
+}
+window.addEventListener('load', updateTabTop);
+window.addEventListener('resize', updateTabTop);
+setTimeout(updateTabTop, 100);
+function setDateParts(id, val) {
+  const parts = String(val || '').split('.');
+  const yy = document.getElementById(id + '-yy');
+  const mm = document.getElementById(id + '-mm');
+  const dd = document.getElementById(id + '-dd');
+  if (yy && mm && dd) {
+    yy.value = parts[0] || '';
+    mm.value = parts[1] || '';
+    dd.value = parts[2] || '';
+  }
+  syncDate(id);
+}
+function padDatePart(value) {
+  const digits = String(value || '').replace(/\D/g, '').slice(0, 2);
+  return digits ? digits.padStart(2, '0') : '';
+}
+function clampDatePart(id, part, value) {
+  let num = parseInt(String(value || '').replace(/\D/g, ''), 10);
+  if (!num) return '';
+  if (part === 'mm') num = Math.min(Math.max(num, 1), 12);
+  if (part === 'dd') {
+    const yy = parseInt(document.getElementById(id + '-yy').value, 10) || new Date().getFullYear() % 100;
+    const mm = parseInt(document.getElementById(id + '-mm').value, 10) || 1;
+    const fullYear = 2000 + yy;
+    const maxDay = new Date(fullYear, mm, 0).getDate();
+    num = Math.min(Math.max(num, 1), maxDay);
+  }
+  return String(num).padStart(2, '0');
+}
+function syncDate(id) {
+  const yy = document.getElementById(id + '-yy');
+  const mm = document.getElementById(id + '-mm');
+  const dd = document.getElementById(id + '-dd');
+  const target = document.getElementById(id);
+  if (!yy || !mm || !dd || !target) return;
+  target.value = yy.value && mm.value && dd.value ? `${yy.value}.${mm.value}.${dd.value}` : '';
+}
+function stepDatePart(id, part, delta) {
+  const el = document.getElementById(id + '-' + part);
+  if (!el) return;
+  const min = part === 'yy' ? 0 : 1;
+  const max = part === 'yy' ? 99 : part === 'mm' ? 12 : 31;
+  let next = (parseInt(el.value, 10) || min) + delta;
+  if (next > max) next = min;
+  if (next < min) next = max;
+  el.value = String(next).padStart(2, '0');
+  if (part === 'dd') el.value = clampDatePart(id, part, el.value);
+  if (part === 'yy' || part === 'mm') {
+    const dd = document.getElementById(id + '-dd');
+    if (dd && dd.value) dd.value = clampDatePart(id, 'dd', dd.value);
+  }
+  syncDate(id);
+}
+function bindDateWheel(id) {
+  const parts = ['yy', 'mm', 'dd'];
+  parts.forEach((part, idx) => {
+    const el = document.getElementById(id + '-' + part);
+    if (!el) return;
+    el.addEventListener('focus', () => el.select());
+    el.addEventListener('input', () => {
+      el.value = el.value.replace(/\D/g, '').slice(0, 2);
+      if (el.value.length === 2 && parts[idx + 1]) document.getElementById(id + '-' + parts[idx + 1]).focus();
+      syncDate(id);
+    });
+    el.addEventListener('blur', () => {
+      el.value = part === 'yy' ? padDatePart(el.value) : clampDatePart(id, part, el.value);
+      if (part === 'yy' || part === 'mm') {
+        const dd = document.getElementById(id + '-dd');
+        if (dd && dd.value) dd.value = clampDatePart(id, 'dd', dd.value);
+      }
+      syncDate(id);
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        stepDatePart(id, part, e.key === 'ArrowUp' ? 1 : -1);
+      }
+    });
+  });
+}
+function setToday(id) { setDateParts(id, getShortDate()); }
+['in-date','out-date','dis-date'].forEach(bindDateWheel);
+setToday('in-date');
+setToday('out-date');
+setToday('dis-date');
+
+// ── JSONP ──────────────────────────────────────────────────────
+function fetchGET(url) {
+  return new Promise((resolve, reject) => {
+    const cb = '_cb' + Date.now() + Math.random().toString(36).slice(2);
+    const s  = document.createElement('script');
+    const to = setTimeout(() => { try{delete window[cb];s.remove();}catch(e){} reject(new Error('timeout')); }, 15000);
+    window[cb] = (data) => { clearTimeout(to); delete window[cb]; s.remove(); resolve(data); };
+    s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    s.onerror = () => { clearTimeout(to); delete window[cb]; s.remove(); reject(new Error('error')); };
+    document.head.appendChild(s);
+  });
+}
+
+// ── 용량 게이지 ───────────────────────────────────────────────
+async function loadCapacity() {
+  try {
+    const data = await Promise.race([
+      fetchGET(APPS_URL + '?action=getCapacity'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+    ]);
+    if (data && data.total !== undefined) {
+      const pct  = data.pct || 0;
+      const fill = document.getElementById('cap-fill');
+      const warn = document.getElementById('cap-warn');
+      document.getElementById('cap-text').textContent = `${data.current}/${data.total} (${pct}%)`;
+      fill.style.width = pct + '%';
+      if      (pct >= 80) { fill.style.background='var(--dis)'; warn.style.display='block'; warn.style.color='var(--dis)'; warn.textContent='🚨 경고: 창고 가득참, 즉시 조치 필요'; }
+      else if (pct >= 75) { fill.style.background='var(--dis)'; warn.style.display='block'; warn.style.color='var(--dis)'; warn.textContent='🔴 경고: 긴급 정리 필요'; }
+      else if (pct >= 70) { fill.style.background='var(--nude)'; warn.style.display='block'; warn.style.color='var(--g600)'; warn.textContent='🟠 경고: 정리 필요'; }
+      else                { fill.style.background='var(--in)'; warn.style.display='none'; }
+    }
+  } catch(e) {
+    document.getElementById('cap-text').textContent = '-';
+    document.getElementById('cap-fill').style.width = '0%';
+  }
+}
+loadCapacity();
+
+// ── 모드 전환 ─────────────────────────────────────────────────
+function setMode(m) {
+  mode = m; linked = null;
+  ['in','out','dis','stk'].forEach(x => {
+    document.getElementById('btn-'+x).className = 'mode-btn' + (m===x ? ` on-${x}` : '');
+    document.getElementById('form-'+x).style.display = m===x ? 'block' : 'none';
+  });
+
+  // 로고 em 색상 — 탭별 메인 컬러 연동
+  const logoEm = document.getElementById('logo-em');
+  if (logoEm) {
+    const colorMap = { in:'var(--in)', out:'var(--out)', dis:'var(--dis)', stk:'var(--in)' };
+    logoEm.style.color = colorMap[m] || 'var(--in)';
+  }
+
+  // 수정 바 조회 버튼 색상 연동
+  const editBtn = document.getElementById('edit-search-btn');
+  if (editBtn) {
+    const btnColor = { in:'var(--in)', out:'var(--out)', dis:'var(--dis)', stk:'var(--in)' };
+    editBtn.style.background = btnColor[m] || 'var(--in)';
+    editBtn.style.color = '#000';
+  }
+
+  // submit bar
+  const sub = document.getElementById('btn-sub');
+  const submitBar = document.querySelector('.submit-bar');
+  const contBtn = document.getElementById('btn-cont');
+  if (m === 'stk') {
+    submitBar.style.display = 'none';
+    loadStock();
+  } else {
+    submitBar.style.display = 'flex';
+    sub.textContent = {in:'📦 입고 등록', out:'📤 출고 등록', dis:'🗑 폐기 처리'}[m];
+    sub.className = `btn-sub ${m}-mode`;
+    if (contBtn) contBtn.style.display = m === 'in' ? 'flex' : 'none';
+  }
+}
+
+// ── 구역 선택 ─────────────────────────────────────────────────
+function selZone(val, el) {
+  document.querySelectorAll('.zone-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('in-zone').value = val;
+}
+
+// ── 폐기 사유 ─────────────────────────────────────────────────
+function selReason(val, el) {
+  document.querySelectorAll('#form-dis .reason-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('dis-reason').value = val;
+}
+
+// ── 수량 ──────────────────────────────────────────────────────
+function cqty(form, d) {
+  const id = form === 'out' ? 'out-qty' : form === 'dis' ? 'dis-qty' : 'in-qty';
+  const el = document.getElementById(id);
+  el.value = Math.max(1, (parseInt(el.value)||1) + d);
+}
+
+// ── 탭 전환 ───────────────────────────────────────────────────
+function swTab(form, tab) {
+  ['code','name'].forEach(t => {
+    document.getElementById(`stab-${form}-${t}`).classList.toggle('active', t===tab);
+    document.getElementById(`${form}-tab-${t}`).style.display = t===tab ? 'block' : 'none';
+  });
+  linked = null;
+  document.getElementById(form+'-preview').classList.remove('show');
+}
+
+// ── 번호 검색 ─────────────────────────────────────────────────
+async function onCode(form, val) {
+  val = val.trim();
+  if (val.length < 8) { linked=null; document.getElementById(form+'-preview').classList.remove('show'); return; }
+  try {
+    const data = await fetchGET(`${APPS_URL}?action=getByCode&code=${encodeURIComponent(val)}`);
+    if (data && data.found) linkIt(form, data.item);
+    else { linked=null; document.getElementById(form+'-preview').classList.remove('show'); if(data&&data.message) showT(data.message,'err'); }
+  } catch(e) {}
+}
+
+// ── 집기명 검색 ───────────────────────────────────────────────
+async function onNsearch(form, val) {
+  const el = document.getElementById(form+'-results');
+  if (!val.trim()) { el.style.display='none'; return; }
+  try {
+    const data = await fetchGET(`${APPS_URL}?action=search&q=${encodeURIComponent(val)}`);
+    const results = (data && data.results) ? data.results : [];
+    if (!results.length) { el.style.display='none'; return; }
+    el.style.display = 'block';
+    el.innerHTML = results.map(r => `
+      <div class="sresult" onclick='linkIt("${form}",${JSON.stringify(r)})'>
+        <div style="font-weight:700">${r.name}</div>
+        <div class="sresult-sub">${r.code} · ${r.store||''} · ${r.zone||''}</div>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+// ── 품목 연결 ─────────────────────────────────────────────────
+function linkIt(form, item) {
+  linked = item;
+  // 날짜 조회 결과도 숨기기
+  const dateEl = document.getElementById(form+'-date-results');
+  if (dateEl) dateEl.style.display = 'none';
+  document.getElementById(form+'-results') && (document.getElementById(form+'-results').style.display = 'none');
+  const rows = [
+    ['관리번호', `<span class="lv mono">${item.code}</span>`],
+    ['집기 종류', `<span class="lv">${item.name}</span>`],
+    item.store ? ['회수 매장', `<span class="lv">${item.store}</span>`] : null,
+    item.zone  ? ['적재 위치', `<span class="lv">${item.zone}</span>`]  : null,
+    item.spec  ? ['사양',      `<span class="lv">${item.spec}</span>`]  : null,
+  ].filter(Boolean);
+  document.getElementById(form+'-prev-rows').innerHTML = rows.map(([k,v]) =>
+    `<div class="linked-row"><span class="lk">${k}</span>${v}</div>`).join('');
+  document.getElementById(form+'-preview').classList.add('show');
+  // 연결 완료 - 입력창에 선택된 코드 표시 + 초록 강조
+  const codeInput = document.getElementById(form+'-code');
+  if (codeInput) {
+    codeInput.value = item.code;
+    codeInput.style.borderColor = form==='out' ? 'var(--out)' : 'var(--dis)';
+    codeInput.style.boxShadow = form==='out' ? '0 0 0 3px var(--out-glow)' : '0 0 0 3px var(--dis-glow)';
+    codeInput.style.background = form==='out' ? 'var(--out-bg)' : 'var(--dis-bg)';
+    codeInput.style.fontWeight = '700';
+  }
+  // 연결 완료 토스트
+  const modeLabel = form === 'out' ? '출고' : '폐기';
+  showT(`✅ ${item.name} 연결 완료!`, 'ok');
+
+  // 출고/폐기 수량 힌트 표시
+  if (form === 'out') {
+    const hint = document.getElementById('out-qty-hint');
+    if (hint) {
+      hint.style.display = 'block';
+      hint.innerHTML = `📦 보유 수량: <strong>${item.qty}개</strong> — 일부만 출고하면 나머지는 재고에 남아요`;
+    }
+    // 수량 초기값을 보유수량으로
+    const qtyEl = document.getElementById('out-qty');
+    if (qtyEl) qtyEl.value = item.qty || '1';
+  }
+  if (form === 'dis') {
+    const qtyEl = document.getElementById('dis-qty');
+    if (qtyEl) qtyEl.value = item.qty || '1';
+  }
+}
+
+// ── 유효성 검사 ───────────────────────────────────────────────
+function validate() {
+  const req = (id, msg) => {
+    const el = document.getElementById(id);
+    if (!el || !String(el.value||'').trim()) { showT(msg,'err'); return false; }
+    return true;
+  };
+  if (mode === 'in') {
+    return req('in-store','⚠️ 회수 매장을 입력해주세요') &&
+           req('in-category','⚠️ 집기 종류를 입력해주세요') &&
+           req('in-date','⚠️ 회수일을 입력해주세요') &&
+           req('in-worker','⚠️ 회수 담당자를 입력해주세요') &&
+           req('in-requester','⚠️ 회수 요청자를 입력해주세요') &&
+           req('in-spec','⚠️ 사양을 입력해주세요') &&
+           req('in-size','⚠️ 사이즈를 입력해주세요') &&
+           req('in-parts','⚠️ 구성품을 입력해주세요') &&
+           (() => { if(!document.getElementById('in-zone').value){showT('⚠️ 적재 위치를 선택해주세요','err');return false;} return true; })() &&
+           req('in-note','⚠️ 특이사항을 입력해주세요 (없으면 "없음" 버튼 클릭)');
+  }
+  if (mode === 'out') {
+    // 연결번호 없으면 저장 방지
+    if (!linked || !linked.code) { showT('⚠️ 출고할 품목을 먼저 연결해주세요 (재고탭에서 선택)','err'); return false; }
+    // 수량 초과 검사
+    const outQty = parseInt(document.getElementById('out-qty')?.value) || 1;
+    const stockQty = parseInt(linked.qty) || 0;
+    if (outQty <= 0) { showT('⚠️ 출고 수량은 1 이상이어야 해요','err'); return false; }
+    if (outQty > stockQty) { showT(`⚠️ 출고 수량(${outQty})이 보유 수량(${stockQty})을 초과해요`,'err'); return false; }
+    return req('out-dest','⚠️ 출고지를 입력해주세요') &&
+           req('out-date','⚠️ 출고일을 입력해주세요') &&
+           req('out-worker','⚠️ 출고 담당자를 입력해주세요') &&
+           req('out-requester','⚠️ 출고 요청자를 입력해주세요');
+  }
+  if (mode === 'dis') {
+    // 연결번호 없으면 저장 방지
+    if (!linked || !linked.code) { showT('⚠️ 폐기할 품목을 먼저 연결해주세요 (재고탭에서 선택)','err'); return false; }
+    // 수량 초과 검사
+    const disQty = parseInt(document.getElementById('dis-qty')?.value) || 1;
+    const stockQty2 = parseInt(linked.qty) || 0;
+    if (disQty <= 0) { showT('⚠️ 폐기 수량은 1 이상이어야 해요','err'); return false; }
+    if (disQty > stockQty2) { showT(`⚠️ 폐기 수량(${disQty})이 보유 수량(${stockQty2})을 초과해요`,'err'); return false; }
+    if (!document.getElementById('dis-reason').value) { showT('⚠️ 폐기 사유를 선택해주세요','err'); return false; }
+    return req('dis-date','⚠️ 폐기일을 입력해주세요') &&
+           req('dis-worker','⚠️ 폐기 담당자를 입력해주세요') &&
+           req('dis-requester','⚠️ 폐기 요청자를 입력해주세요');
+  }
+  return true;
+}
+
+// ── 제출 ──────────────────────────────────────────────────────
+async function submit() {
+  if (!validate()) return;
+  let p = {};
+
+  if (mode === 'in') {
+    p = {
+      mode:      '입고',
+      store:     document.getElementById('in-store').value.trim(),
+      date:      document.getElementById('in-date').value.trim(),
+      worker:    document.getElementById('in-worker').value.trim(),
+      requester: document.getElementById('in-requester').value.trim(),
+      category:  document.getElementById('in-category').value.trim(),
+      qty:       document.getElementById('in-qty').value,
+      spec:      document.getElementById('in-spec').value.trim(),
+      size:      document.getElementById('in-size').value.trim(),
+      parts:     document.getElementById('in-parts').value.trim(),
+      zone:      document.getElementById('in-zone').value,
+      note:      document.getElementById('in-note').value.trim(),
+      linkedCode: '',
+    };
+  } else if (mode === 'out') {
+    const outQty   = parseInt(document.getElementById('out-qty').value) || 1;
+    const stockQty = parseInt(linked.qty) || 1;
+    const remainQty = stockQty - outQty;
+    if (outQty > stockQty) { showT(`출고 수량(${outQty})이 보유 수량(${stockQty})을 초과해요`, 'err'); return; }
+    p = {
+      mode:        '출고',
+      code:        linked.code,
+      linkedCode:  linked.code,
+      store:       linked.store || '',
+      date:        document.getElementById('out-date').value.trim(),
+      worker:      document.getElementById('out-worker').value.trim(),
+      requester:   document.getElementById('out-requester').value.trim(),
+      category:    linked.name,
+      qty:         String(outQty),
+      remainQty:   String(remainQty),   // 잔여 수량 (Apps Script에서 처리)
+      spec:        linked.spec || '',
+      size:        linked.size || '',
+      zone:        linked.zone || '',
+      outDest:     document.getElementById('out-dest').value.trim(),  // N열 출고지
+      note:        document.getElementById('out-note').value.trim(),
+    };
+  } else {
+    const disQty   = parseInt(document.getElementById('dis-qty').value) || 1;
+    const stockQty2 = parseInt(linked.qty) || 1;
+    const remainQty2 = stockQty2 - disQty;
+    if (disQty > stockQty2) { showT(`폐기 수량(${disQty})이 보유 수량(${stockQty2})을 초과해요`, 'err'); return; }
+    p = {
+      mode:        '폐기',
+      code:        linked.code,
+      linkedCode:  linked.code,
+      store:       linked.store || '',
+      date:        document.getElementById('dis-date').value.trim(),
+      worker:      document.getElementById('dis-worker').value.trim(),
+      requester:   document.getElementById('dis-requester').value.trim(),
+      category:    linked.name,
+      qty:         String(disQty),
+      remainQty:   String(remainQty2),
+      spec:        linked.spec || '',
+      size:        linked.size || '',
+      zone:        linked.zone || '',
+      disReason:   document.getElementById('dis-reason').value,       // O열 폐기사유
+      note:        document.getElementById('dis-note').value.trim(),
+    };
+  }
+
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('btn-sub').disabled = true;
+
+  try {
+    const params = new URLSearchParams({action:'write'});
+    Object.entries(p).forEach(([k,v]) => params.append(k, String(v)));
+    const data = await fetchGET(APPS_URL + '?' + params.toString());
+
+    if (data && !data.success && data.message) {
+      showT(data.message || '다른 사람이 등록 중입니다. 잠시 후 다시 시도해주세요.', 'err'); return;
+    }
+    if (data && data.success && data.code) {
+      p.code = data.code;
+    }
+    showDone(p);
+    loadCapacity();
+  } catch(e) {
+    showDone(p);
+  } finally {
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('btn-sub').disabled = false;
+  }
+}
+
+// ── 완료 화면 ─────────────────────────────────────────────────
+function showDone(d) {
+  curCode = d.code || '-';
+  const ic = {입고:'✅', 출고:'📤', 폐기:'🗑️'};
+  const cl = {입고:'in', 출고:'out', 폐기:'dis'};
+  const c  = cl[d.mode] || 'in';
+  document.getElementById('done-badge').className = `done-badge ${c}`;
+  document.getElementById('done-badge').textContent = ic[d.mode] || '✅';
+  document.getElementById('done-title').textContent = d.mode==='입고' ? '회수(입고) 등록 완료' : d.mode + ' 완료';
+  document.getElementById('done-code').textContent  = curCode;
+  document.getElementById('write-txt').innerHTML =
+    d.mode==='입고'
+    ? '아래 라벨 보기를 눌러 캡처 후 프린터로 출력,<br>제품이 보이는 부분에 부착해주세요.'
+    : `<strong>${d.mode}</strong> 이력이 기록됐어요.`;
+
+  const rows = [
+    ['구분',      `<span class="sv ${c}">${d.mode==='입고'?'회수(입고)':d.mode}</span>`],
+    ['집기 종류', `<span class="sv">${d.category||d.name||'-'}</span>`],
+    d.mode==='입고' ? ['회수 매장',  `<span class="sv">${d.store||'-'}</span>`]   : null,
+    d.mode==='입고' ? ['적재 위치',  `<span class="sv">${d.zone||'-'}</span>`]    : null,
+    d.mode==='입고' ? ['수량',       `<span class="sv ${c}">${d.qty||'1'}개</span>`] : null,
+    d.mode==='출고' ? ['출고지',     `<span class="sv">${d.outDest||d.memo||'-'}</span>`]    : null,
+    d.mode==='폐기' ? ['폐기사유',   `<span class="sv">${d.disReason||d.memo||'-'}</span>`]    : null,
+    ['담당자',    `<span class="sv">${d.worker||'-'}</span>`],
+    ['요청자',    `<span class="sv">${d.requester||'-'}</span>`],
+    ['일자',      `<span style="font-size:12px;color:var(--g600)">${d.date||getShortDate()}</span>`],
+  ].filter(Boolean);
+  document.getElementById('done-summary').innerHTML = rows.map(([k,v]) =>
+    `<div class="sum-row"><span class="sk">${k}</span>${v}</div>`).join('');
+
+  document.getElementById('sheet-link').href = SHEET_URL;
+  document.getElementById('btn-label').style.display = 'block';
+  window._lastDone = d;
+  document.getElementById('done-screen').classList.add('show');
+}
+
+// ── 라벨 ──────────────────────────────────────────────────────
+function fitSpecFont(text) {
+  const len = String(text || '').length;
+  if (len <= 25) return 15;
+  if (len <= 50) return 13;
+  return 11;
+}
+
+function showLabel() {
+  const d = window._lastDone; if (!d) return;
+
+  document.getElementById('lbl-code').textContent     = d.code || '-';
+  document.getElementById('lbl-store').textContent    = d.store || '-';
+  document.getElementById('lbl-category').textContent = d.category || d.name || '-';
+  document.getElementById('lbl-qty').textContent      = (d.qty||'1') + '개';
+  document.getElementById('lbl-worker').textContent   = d.worker || '-';
+  document.getElementById('lbl-size').textContent     = d.size || '-';
+
+  const specEl = document.getElementById('lbl-spec');
+  const specText = d.spec || '-';
+  specEl.textContent = specText;
+  specEl.style.fontSize = fitSpecFont(specText) + 'px';
+
+  // 모드별 뱃지 / 날짜라벨 / 마지막 칸(적재위치·출고지·폐기사유)
+  const badge   = document.getElementById('lbl-badge');
+  const dateKey = document.getElementById('lbl-date-key');
+  const dateVal = document.getElementById('lbl-date');
+  const lastKey = document.getElementById('lbl-last-key');
+  const lastVal = document.getElementById('lbl-last-val');
+
+  const modeMap = {
+    '입고': { text:'회수', cls:'in', dateKey:'입고일자', lastKey:'적재 위치', lastVal: d.zone },
+    '출고': { text:'출고', cls:'out', dateKey:'출고일자', lastKey:'출고지',   lastVal: d.outDest },
+    '폐기': { text:'폐기', cls:'dis', dateKey:'폐기일자', lastKey:'폐기 사유', lastVal: d.disReason },
+  };
+  const m = modeMap[d.mode] || modeMap['입고'];
+
+  badge.textContent = m.text;
+  badge.className = `label-mode-badge ${m.cls}`;
+  dateKey.textContent = m.dateKey;
+  dateVal.textContent = d.date || getShortDate();
+  lastKey.textContent = m.lastKey;
+  lastVal.textContent = m.lastVal || '-';
+
+  document.getElementById('done-screen').classList.remove('show');
+  document.getElementById('label-screen').classList.add('show');
+  // 화면 크기에 맞게 라벨 스케일 조정
+  setTimeout(() => scaleLabel(), 50);
+}
+
+function scaleLabel() {
+  const card = document.getElementById('label-card');
+  const screen = document.getElementById('label-screen');
+  if (!card || !screen) return;
+  const screenW = screen.clientWidth - 28;
+  const screenH = screen.clientHeight - 80; // 버튼 영역 제외
+  const scaleW = screenW / 600;
+  const scaleH = screenH / 400;
+  const scale  = Math.min(scaleW, scaleH, 1); // 최대 1배 (확대 안 함)
+  card.style.transform = `scale(${scale})`;
+  card.style.transformOrigin = 'top center';
+  // wrap 높이 조정 (스케일 적용 후 실제 차지 높이)
+  const wrap = document.getElementById('label-wrap');
+  if (wrap) wrap.style.height = (400 * scale + 16) + 'px';
+}
+
+function saveLabel() {
+  const original = document.getElementById('label-card');
+  const d = window._lastDone || {};
+
+  // 줌/스크롤/transform 영향을 완전히 없애기 위해, 화면 밖에 깨끗한 사본을 만들어 캡처
+  const clone = original.cloneNode(true);
+  clone.id = 'label-card-capture';
+  clone.style.transform = 'none';
+  clone.style.position = 'static';
+  clone.style.margin = '0';
+
+  const container = document.createElement('div');
+  container.style.position = 'fixed';
+  container.style.left = '-99999px';
+  container.style.top = '0';
+  container.style.zIndex = '-1';
+  container.appendChild(clone);
+  document.body.appendChild(container);
+
+  setTimeout(() => {
+    html2canvas(clone, { scale:5, backgroundColor:'#fff', useCORS:true, logging:false }).then(canvas => {
+      document.body.removeChild(container);
+      const a = document.createElement('a');
+      a.download = `라벨_${d.code||''}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }).catch(() => {
+      document.body.removeChild(container);
+      showT('저장 실패. 다시 시도해주세요.','err');
+    });
+  }, 50);
+}
+
+function closeLabel() {
+  const card = document.getElementById('label-card');
+  if (card) { card.style.transform = ''; card.style.transformOrigin = ''; }
+  document.getElementById('label-screen').classList.remove('show');
+  document.getElementById('done-screen').classList.add('show');
+}
+
+// ── 복사 ──────────────────────────────────────────────────────
+function copyCode() {
+  navigator.clipboard.writeText(curCode).then(() => {
+    const b = document.getElementById('copy-btn');
+    b.textContent='✓ 복사됨'; b.classList.add('copied');
+    setTimeout(() => { b.textContent='복사'; b.classList.remove('copied'); }, 2000);
+  }).catch(() => showT('직접 복사해주세요','err'));
+}
+
+// ── 다음 / 초기화 ─────────────────────────────────────────────
+function nextE() {
+  document.getElementById('done-screen').classList.remove('show');
+  document.getElementById('label-screen').classList.remove('show');
+  linked = null;
+  document.querySelectorAll('.inp,.ta').forEach(e => e.value='');
+  document.querySelectorAll('.zone-btn').forEach(e => e.classList.remove('sel'));
+  document.getElementById('in-zone').value='';
+  document.getElementById('dis-reason').value='';
+  document.getElementById('in-qty').value='1';
+  const oq=document.getElementById('out-qty');if(oq)oq.value='1';
+  const dq=document.getElementById('dis-qty');if(dq)dq.value='1';
+  // 조회 입력창 스타일 리셋
+  ['out-code','dis-code'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.borderColor=''; el.style.boxShadow=''; el.style.background=''; el.style.fontWeight=''; }
+  });
+  ['out-date-results','dis-date-results'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.display='none'; el.innerHTML=''; }
+  });
+  setToday('in-date');
+  setToday('out-date');
+  setToday('dis-date');
+  ['out-preview','dis-preview'].forEach(id => document.getElementById(id).classList.remove('show'));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function resetAll() {
+  if (!confirm('입력 내용을 모두 초기화할까요?')) return;
+  nextE();
+}
+
+
+// ── 매뉴얼 ────────────────────────────────────────────────────
+function showManual() {
+  document.getElementById('manual-screen').classList.add('show');
+}
+function closeManual() {
+  document.getElementById('manual-screen').classList.remove('show');
+}
+function switchManualTab(idx) {
+  const tabs = document.querySelectorAll('.manual-tab');
+  const bodies = document.querySelectorAll('[id^="mtab-"]');
+  tabs.forEach((t, i) => t.classList.toggle('active', i === idx));
+  bodies.forEach((b, i) => b.style.display = i === idx ? 'block' : 'none');
+}
+
+// ── 토스트 ────────────────────────────────────────────────────
+function showT(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast show${type?' '+type:''}`;
+  setTimeout(() => t.className='toast', 2800);
+}
+
+// ── 단클릭: 미리보기 하이라이트 ──────────────────────────────
+function previewItem(form, item) {
+  // 기존 선택 해제
+  const resultEl = document.getElementById(form+'-date-results');
+  resultEl.querySelectorAll('.sresult').forEach(el => {
+    el.style.background = '';
+  });
+  // 클릭한 항목 하이라이트
+  event.currentTarget.style.background = 'var(--in-bg)';
+  // 안내 토스트
+  showT('더블클릭하면 바로 연결돼요!', '');
+}
+
+// ── 입력 감지: 완전한 관리번호면 바로 조회 ────────────────────
+function onCodeInput(form, val) {
+  val = val.trim();
+  const resultEl = document.getElementById(form+'-date-results');
+  if (/^\d{8}_\d{2,}$/.test(val)) {
+    if(resultEl) resultEl.style.display = 'none';
+    onCode(form, val);
+  } else {
+    linked = null;
+    document.getElementById(form+'-preview').classList.remove('show');
+  }
+}
+
+// ── 날짜로 목록 조회 ──────────────────────────────────────────
+async function searchByDate(form) {
+  const val = document.getElementById(form+'-code').value.trim();
+  const resultEl = document.getElementById(form+'-date-results');
+  const btn = document.querySelector(`button[onclick="searchByDate('${form}')"]`);
+
+  if (!val) { showT('날짜 또는 관리번호를 입력해주세요','err'); return; }
+
+  if (/^\d{8}_\d{2,}$/.test(val)) {
+    onCode(form, val);
+    return;
+  }
+
+  const clean = val.replace(/[^0-9]/g,'');
+  const dateKey = clean.length === 6 ? '20'+clean : clean.length === 8 ? clean : null;
+  if (!dateKey) { showT('날짜 형식이 올바르지 않아요 (예: 20260501)','err'); return; }
+
+  if (btn) { btn.textContent = '조회 중...'; btn.disabled = true; }
+  resultEl.innerHTML = '<div style="padding:12px 14px;font-size:13px;color:var(--g400);display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:14px;height:14px;border:2px solid var(--g200);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite"></span>조회 중...</div>';
+  resultEl.style.display = 'block';
+
+  try {
+    const data = await fetchGET(`${APPS_URL}?action=searchByDate&date=${encodeURIComponent(dateKey)}`);
+    const results = (data && data.results) ? data.results : [];
+    if (btn) { btn.textContent = '조회'; btn.disabled = false; }
+
+    const codeInput = document.getElementById(form+'-code');
+    if (!results.length) {
+      // 결과 없음 - 빨간 테두리
+      codeInput.style.borderColor = 'var(--out)';
+      codeInput.style.boxShadow = '0 0 0 3px var(--out-glow)';
+      resultEl.innerHTML = '<div style="padding:12px 14px;font-size:13px;color:var(--out)">❌ 해당 날짜의 보유 품목이 없어요</div>';
+      return;
+    }
+    // 결과 있음 - 초록 테두리
+    codeInput.style.borderColor = form==='out' ? 'var(--out)' : 'var(--dis)';
+    codeInput.style.boxShadow = form==='out' ? '0 0 0 3px var(--out-glow)' : '0 0 0 3px var(--dis-glow)';
+    resultEl.innerHTML = results.map(r => `
+      <div class="sresult" ondblclick='linkIt("${form}",${JSON.stringify(r)})' onclick='previewItem("${form}",${JSON.stringify(r)})' style="cursor:pointer">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:700;font-family:var(--mono);font-size:13px">${r.code}</span>
+          <span style="font-size:11px;background:var(--in-bg);color:var(--in);padding:2px 7px;border-radius:4px;font-weight:700">보유</span>
+        </div>
+        <div class="sresult-sub">${r.name} · ${r.store||''} · ${r.zone||''}</div>
+        <div style="font-size:10px;color:var(--g400);margin-top:3px">👆 한 번 → 미리보기 &nbsp;|&nbsp; 👆👆 두 번 → 바로 연결</div>
+      </div>`).join('');
+  } catch(e) {
+    if (btn) { btn.textContent = '조회'; btn.disabled = false; }
+    resultEl.innerHTML = '<div style="padding:12px 14px;font-size:13px;color:var(--out)">조회 실패. 다시 시도해주세요.</div>';
+  }
+}
+
+// ── 라벨 재출력 ───────────────────────────────────────────────
+function toggleRelabel() {
+  const bar = document.getElementById('relabel-bar');
+  bar.style.display = bar.style.display === 'none' ? 'block' : 'none';
+  if (bar.style.display === 'block') document.getElementById('relabel-code').focus();
+}
+
+async function relabelSearch() {
+  const code = document.getElementById('relabel-code').value.trim();
+  if (!code) { showT('관리번호를 입력해주세요','err'); return; }
+  try {
+    const data = await fetchGET(`${APPS_URL}?action=getByCode&code=${encodeURIComponent(code)}`);
+    if (data && data.found) {
+      const item = data.item;
+      window._lastDone = {
+        code: item.code, mode: '입고',
+        store: item.store||'', category: item.name||'',
+        spec: item.spec||'', size: item.size||'',
+        parts: item.parts||'', zone: item.zone||'',
+        qty: item.qty||'1', note: '',
+        date: item.date||'', worker: item.worker||'',
+      };
+      document.getElementById('relabel-bar').style.display = 'none';
+      showLabel();
+    } else {
+      showT(data && data.message ? data.message : '해당 관리번호를 찾을 수 없어요','err');
+    }
+  } catch(e) { showT('조회 실패. 다시 시도해주세요.','err'); }
+}
+
+
+// 라벨 화면 리사이즈 대응
+window.addEventListener('resize', () => {
+  if (document.getElementById('label-screen').classList.contains('show')) scaleLabel();
+});
+
+
+// ── 없음 버튼 ────────────────────────────────────────────────
+// ── 퀵픽 (자주 사용 / 없음) ────────────────────────────────────
+const _qpCache = {}; // { field: [val, ...] }
+
+async function showQP(targetId, field, btn) {
+  const wrapId = 'qp-' + targetId;
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+
+  // 토글
+  if (wrap.style.display === 'flex') {
+    wrap.style.display = 'none';
+    btn.textContent = '자주 사용 ▾';
+    return;
+  }
+
+  wrap.style.display = 'flex';
+  btn.textContent = '자주 사용 ▴';
+  wrap.innerHTML = '<span class="qp-chip loading">불러오는 중...</span>';
+
+  // 캐시 사용
+  if (_qpCache[field]) {
+    renderQP(wrap, _qpCache[field], targetId);
+    return;
+  }
+
+  try {
+    const data = await fetchGET(`${APPS_URL}?action=getTopValues&field=${field}&n=8`);
+    const vals = (data && data.values) ? data.values : [];
+    _qpCache[field] = vals;
+    renderQP(wrap, vals, targetId);
+  } catch(e) {
+    wrap.innerHTML = '<span class="qp-chip loading">데이터 없음</span>';
+  }
+}
+
+function renderQP(wrap, vals, targetId) {
+  if (!vals.length) {
+    wrap.innerHTML = '<span class="qp-chip loading">아직 데이터가 없어요. 등록 후 사용 가능해요</span>';
+    return;
+  }
+  wrap.innerHTML = vals.map(v =>
+    `<button type="button" class="qp-chip" onclick="setVal('${targetId}','${v.replace(/'/g,"\\'")}')">${v.length>20?v.slice(0,20)+'…':v}</button>`
+  ).join('');
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = val;
+  el.focus();
+  el.dispatchEvent(new Event('input'));
+}
+
+// 사이즈 mm 형식 입력 안내
+function setSizeMMInput(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = '0,000mm x 0,000mm';
+  el.focus();
+  el.setSelectionRange(0, 5);
+}
+function setSizeInchInput(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = '인치';
+  el.focus();
+  el.setSelectionRange(0, 0);
+}
+
+window.showQP = showQP;
+window.setVal = setVal;
+window.setSizeMMInput = setSizeMMInput;
+window.setSizeInchInput = setSizeInchInput;
+
+async function loadTopSpecs() {
+  const wrap = document.getElementById('top-specs-wrap');
+  if (!wrap) return;
+
+  // 토글
+  if (wrap.style.display === 'flex') { wrap.style.display = 'none'; return; }
+
+  // 캐시 있으면 바로 표시
+  if (_topSpecs) { renderTopSpecs(_topSpecs); return; }
+
+  wrap.style.display = 'flex';
+  wrap.innerHTML = '<span style="font-size:12px;color:var(--g400)">불러오는 중...</span>';
+
+  try {
+    const data = await fetchGET(`${APPS_URL}?action=getTopSpecs&n=10`);
+    _topSpecs = (data && data.specs) ? data.specs : [];
+    renderTopSpecs(_topSpecs);
+  } catch(e) {
+    wrap.innerHTML = '<span style="font-size:12px;color:var(--dis)">불러오기 실패</span>';
+  }
+}
+
+function renderTopSpecs(specs) {
+  const wrap = document.getElementById('top-specs-wrap');
+  if (!specs.length) {
+    wrap.style.display = 'flex';
+    wrap.innerHTML = '<span style="font-size:12px;color:var(--g400)">아직 데이터가 없어요. 입고 등록 후 사용 가능해요</span>';
+    return;
+  }
+  wrap.style.display = 'flex';
+  wrap.innerHTML = specs.map(spec =>
+    `<button type="button" onclick="setSpec('${spec.replace(/'/g,"\\'")}',this)" class="phrase-btn" style="font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${spec.length>30?spec.slice(0,30)+'…':spec}</button>`
+  ).join('');
+}
+
+function setSpec(spec, btn) {
+  document.getElementById('in-spec').value = spec;
+  document.querySelectorAll('#top-specs-wrap .phrase-btn').forEach(b => b.style.background = '');
+  btn.style.background = 'var(--in-bg)';
+  btn.style.borderColor = 'var(--in)';
+}
+window.loadTopSpecs = loadTopSpecs;
+window.setSpec = setSpec;
+
+function setNone(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = '-';
+  el.style.color = 'var(--g400)';
+  el.style.fontStyle = 'italic';
+  el.addEventListener('input', function onInput() {
+    el.style.color = ''; el.style.fontStyle = '';
+    el.removeEventListener('input', onInput);
+  }, { once: true });
+}
+
+function addPhrase(id, phrase) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const cur = el.value.trim();
+  el.value = (!cur || cur === '-') ? phrase : cur + ' / ' + phrase;
+  el.style.color = ''; el.style.fontStyle = '';
+}
+
+// ── ✏️ 수정 바 토글 ────────────────────────────────────────────
+function toggleEditBar() {
+  const bar = document.getElementById('edit-bar');
+  const relabel = document.getElementById('relabel-bar');
+  relabel.style.display = 'none';
+  bar.style.display = bar.style.display === 'none' ? 'block' : 'none';
+  if (bar.style.display === 'block') document.getElementById('edit-code-input').focus();
+}
+
+// ── ✏️ 관리번호 조회 ────────────────────────────────────────────
+async function editSearch() {
+  const code = document.getElementById('edit-code-input').value.trim();
+  if (!code) { showT('관리번호를 입력해주세요', 'err'); return; }
+  try {
+    const data = await fetchGET(`${APPS_URL}?action=getByCode&code=${encodeURIComponent(code)}`);
+    if (data && data.found) {
+      openEditScreen(data.item);
+      document.getElementById('edit-bar').style.display = 'none';
+    } else {
+      showT(data && data.message ? data.message : '해당 관리번호를 찾을 수 없어요', 'err');
+    }
+  } catch(e) { showT('조회 실패. 다시 시도해주세요.', 'err'); }
+}
+
+// ── ✏️ 수정 화면 열기 (폼 채우기) ───────────────────────────────
+function openEditScreen(item) {
+  document.getElementById('edit-hdr-code').textContent = item.code;
+  document.getElementById('edit-category').value = item.name   || '';
+  document.getElementById('edit-store').value    = item.store  || '';
+  document.getElementById('edit-worker').value   = item.worker || '';
+  document.getElementById('edit-qty').value      = item.qty    || '1';
+  document.getElementById('edit-spec').value     = item.spec   || '';
+  document.getElementById('edit-size').value     = item.size   || '';
+  document.getElementById('edit-parts').value    = item.parts  || '';
+  document.getElementById('edit-zone').value     = item.zone   || '';
+  document.getElementById('edit-note').value     = item.note   || '';
+  document.getElementById('edit-modifier').value = '';
+  document.getElementById('edit-reason').value   = '';
+  document.getElementById('edit-date').value     = item.date   || '';
+  const disp = document.getElementById('edit-date-display');
+  if (disp) disp.textContent = item.date || '-';
+
+  // 구역 버튼 선택 표시
+  document.querySelectorAll('#edit-screen .zone-btn').forEach(b => b.classList.remove('sel'));
+  if (item.zone) {
+    document.querySelectorAll('#edit-screen .zone-btn').forEach(b => {
+      if (b.querySelector('span') && b.querySelector('span').textContent === item.zone.replace('구역','')) {
+        b.classList.add('sel');
+      }
+    });
+  }
+
+  window._editCode = item.code;
+
+  // 현재 탭 색상으로 수정 화면 헤더/버튼 색상 설정
+  const colorMap = { in: 'var(--in)', out: 'var(--out)', dis: 'var(--dis)' };
+  document.getElementById('edit-screen').style.setProperty('--edit-color', colorMap[mode] || 'var(--in)');
+
+  document.getElementById('edit-screen').classList.add('show');
+}
+
+// ── ✏️ 수정 저장 ────────────────────────────────────────────────
+async function saveEdit() {
+  const code     = window._editCode;
+  if (!code) return;
+  const category = document.getElementById('edit-category').value.trim();
+  const store    = document.getElementById('edit-store').value.trim();
+  const worker   = document.getElementById('edit-worker').value.trim();
+  const modifier = document.getElementById('edit-modifier').value.trim();
+  if (!category) { showT('집기 종류를 입력해주세요', 'err'); return; }
+  if (!store)    { showT('회수 매장을 입력해주세요', 'err'); return; }
+  if (!worker)   { showT('회수 담당자를 입력해주세요', 'err'); return; }
+  if (!document.getElementById('edit-reason').value.trim()) { showT('수정 사유를 입력해주세요', 'err'); return; }
+  if (!modifier) { showT('수정 담당자를 입력해주세요', 'err'); return; }
+
+  const p = {
+    action:   'edit',
+    code,
+    category,
+    store,
+    worker,
+    modifier,
+    qty:      document.getElementById('edit-qty').value,
+    spec:     document.getElementById('edit-spec').value.trim(),
+    size:     document.getElementById('edit-size').value.trim(),
+    parts:    document.getElementById('edit-parts').value.trim(),
+    zone:     document.getElementById('edit-zone').value,
+    note:     document.getElementById('edit-note').value.trim(),
+    reason:   document.getElementById('edit-reason').value.trim(),
+  };
+
+  document.getElementById('loading').classList.add('show');
+  try {
+    const params = new URLSearchParams(p);
+    const data = await fetchGET(`${APPS_URL}?${params.toString()}`);
+    if (data && data.success) {
+      showT('✅ 수정 완료!', 'ok');
+      closeEdit();
+    } else {
+      showT(data && data.message ? data.message : '수정 실패. 다시 시도해주세요.', 'err');
+    }
+  } catch(e) { showT('수정 실패. 다시 시도해주세요.', 'err'); }
+  finally { document.getElementById('loading').classList.remove('show'); }
+}
+
+// ── ✏️ 삭제 ─────────────────────────────────────────────────────
+async function deleteItem() {
+  const code = window._editCode;
+  if (!code) return;
+  showDeleteConfirm(code);
+}
+
+function showDeleteConfirm(code) {
+  document.getElementById('del-code-txt').textContent = code;
+  document.getElementById('del-reason-inp').value = '';
+  document.getElementById('del-reason-inp').style.borderColor = 'var(--g200)';
+  const inp = document.getElementById('del-worker-inp');
+  inp.value = ''; inp.style.borderColor = 'var(--g200)';
+  // 케이스 초기화
+  selectDelCase(null);
+  document.getElementById('del-linked-code').value = '';
+  document.getElementById('delete-modal').style.display = 'flex';
+  setTimeout(() => inp.focus(), 200);
+}
+
+function selectDelCase(c) {
+  window._delCase = c;
+  const colors = { a: 'var(--accent)', b: '#4A8FC4' };
+  ['a','b'].forEach(x => {
+    const box   = document.getElementById(`del-case-${x}`);
+    const radio = document.getElementById(`del-radio-${x}`);
+    const active = c === x;
+    box.style.borderColor   = active ? colors[x] : 'var(--g200)';
+    box.style.background    = active ? (x==='a' ? 'var(--in-bg)' : 'var(--out-bg)') : '#fff';
+    radio.style.background  = active ? colors[x] : '#fff';
+    radio.style.borderColor = active ? colors[x] : 'var(--g200)';
+  });
+  // A 선택 시 연결번호 입력 표시
+  document.getElementById('del-a-linked').style.display = c === 'a' ? 'block' : 'none';
+}
+
+function closeDeleteModal() {
+  document.getElementById('delete-modal').style.display = 'none';
+  window._delCase = null;
+}
+
+async function confirmDelete() {
+  const code   = window._editCode;
+  const delCase = window._delCase;
+  if (!code) return;
+
+  // 유효성
+  if (!delCase) { showT('삭제 방법을 선택해주세요', 'err'); return; }
+  const reason = document.getElementById('del-reason-inp').value.trim();
+  if (!reason) {
+    const ri = document.getElementById('del-reason-inp');
+    ri.style.borderColor = '#4A8FC4'; ri.focus();
+    showT('삭제/취소 사유를 입력해주세요', 'err'); return;
+  }
+  const worker = document.getElementById('del-worker-inp').value.trim();
+  if (!worker) {
+    const inp = document.getElementById('del-worker-inp');
+    inp.style.borderColor = '#4A8FC4'; inp.focus();
+    inp.placeholder = '이름을 입력해야 처리할 수 있어요'; return;
+  }
+
+  let params;
+  if (delCase === 'a') {
+    // 케이스 A: 출고/폐기 기록 취소 + 재고 복원
+    const linkedCode = document.getElementById('del-linked-code').value.trim();
+    if (!linkedCode) {
+      const inp = document.getElementById('del-linked-code');
+      inp.style.borderColor = '#4A8FC4'; inp.focus();
+      showT('취소할 출고/폐기 관리번호를 입력해주세요', 'err'); return;
+    }
+    params = new URLSearchParams({ action: 'cancelOutDis', code, linkedCode, worker, reason });
+  } else {
+    // 케이스 B: 입고 전체 삭제
+    params = new URLSearchParams({ action: 'delete', code, worker, reason });
+  }
+
+  closeDeleteModal();
+  document.getElementById('loading').classList.add('show');
+  try {
+    const data = await fetchGET(`${APPS_URL}?${params.toString()}`);
+    if (data && data.success) {
+      showT(delCase === 'a' ? '↩️ 출고/폐기 취소 완료! 재고가 복원됐어요.' : '🗑 삭제 완료! 로그에 이력이 남았어요.', 'ok');
+      closeEdit();
+      loadCapacity();
+    } else {
+      showT(data && data.message ? data.message : '처리 실패. 다시 시도해주세요.', 'err');
+    }
+  } catch(e) { showT('처리 실패. 다시 시도해주세요.', 'err'); }
+  finally { document.getElementById('loading').classList.remove('show'); }
+}
+
+// ── ✏️ 수정 화면 닫기 ───────────────────────────────────────────
+function closeEdit() {
+  document.getElementById('edit-screen').classList.remove('show');
+  document.getElementById('edit-code-input').value = '';
+  window._editCode = null;
+}
+
+// ── ✏️ 구역 선택 (수정 화면 전용) ──────────────────────────────
+function selEditZone(val, el) {
+  document.querySelectorAll('#edit-screen .zone-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('edit-zone').value = val;
+}
+
+
+// ── 📋 재고 탭 ────────────────────────────────────────────────
+let _stkAll = [];
+let _stkZone = 'all';
+
+async function loadStock() {
+  const list = document.getElementById('stk-list');
+  list.innerHTML = '<div class="stk-empty">불러오는 중...</div>';
+  try {
+    const data = await fetchGET(`${APPS_URL}?action=search&q=`);
+    _stkAll = (data && data.results) ? data.results : [];
+    renderStk();
+  } catch(e) {
+    list.innerHTML = '<div class="stk-empty">불러오기 실패. 다시 시도해주세요.</div>';
+  }
+}
+
+function filterStk(zone, el) {
+  _stkZone = zone;
+  document.querySelectorAll('.stk-filter-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  renderStk();
+}
+
+function renderStk() {
+  const list = document.getElementById('stk-list');
+  const items = _stkZone === 'all' ? _stkAll : _stkAll.filter(r => r.zone === _stkZone);
+  if (!items.length) {
+    list.innerHTML = `<div class="stk-empty">${_stkZone === 'all' ? '보유 재고가 없어요' : `${_stkZone}에 보유 재고가 없어요`}</div>`;
+    return;
+  }
+  list.innerHTML = items.map(r => `
+    <div class="stk-item">
+      <div class="stk-item-top">
+        <div class="stk-item-name">${r.name}</div>
+        <span class="zone-badge">${r.zone || '-'}</span>
+      </div>
+      <div class="stk-item-code">${r.code}</div>
+      <div class="stk-item-row">
+        <span>📦 <strong>${r.qty}개</strong></span>
+        <span>📍 ${r.store}</span>
+      </div>
+      ${r.spec ? `<div class="stk-item-row" style="margin-top:3px"><span style="color:var(--g600)">📋 ${r.spec.slice(0,40)}${r.spec.length>40?'…':''}</span></div>` : ''}
+      <div class="stk-action-row">
+        <button class="stk-action-btn stk-action-out" onclick='stkGoOut(${JSON.stringify(r)})'>📤 출고 연결</button>
+        <button class="stk-action-btn stk-action-dis" onclick='stkGoDis(${JSON.stringify(r)})'>🗑 폐기 연결</button>
+      </div>
+    </div>`).join('');
+}
+
+function stkGoOut(item) {
+  setMode('out');
+  setTimeout(() => {
+    const codeEl = document.getElementById('out-code');
+    if (codeEl) {
+      codeEl.value = item.code;
+      codeEl.style.borderColor = 'var(--out)';
+      codeEl.style.background  = 'var(--out-bg)';
+      codeEl.style.fontWeight  = '700';
+    }
+    const qtyEl = document.getElementById('out-qty');
+    if (qtyEl) qtyEl.value = item.qty || '1';
+    const hint = document.getElementById('out-qty-hint');
+    if (hint) {
+      hint.style.display = 'block';
+      hint.innerHTML = `📦 보유 수량: <strong>${item.qty}개</strong> (${item.zone||'-'})`;
+    }
+    linkIt('out', item);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 300);
+}
+
+function stkGoDis(item) {
+  setMode('dis');
+  setTimeout(() => {
+    const codeEl = document.getElementById('dis-code');
+    if (codeEl) {
+      codeEl.value = item.code;
+      codeEl.style.borderColor = 'var(--dis)';
+      codeEl.style.background  = 'var(--dis-bg)';
+      codeEl.style.fontWeight  = '700';
+    }
+    const qtyEl = document.getElementById('dis-qty');
+    if (qtyEl) qtyEl.value = item.qty || '1';
+    linkIt('dis', item);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 300);
+}
+
+// ── 📦 연속 등록 ────────────────────────────────────────────────
+async function submitAndContinue() {
+  // 기존 submit과 동일하지만 완료 후 담당자/매장/날짜 유지
+  const store   = document.getElementById('in-store').value.trim();
+  const date    = document.getElementById('in-date').value.trim();
+  const worker  = document.getElementById('in-worker').value.trim();
+  const request = document.getElementById('in-requester').value.trim();
+
+  // 일반 submit 실행
+  await submit();
+
+  // submit 후 위 값들 복원
+  setTimeout(() => {
+    if (store)   document.getElementById('in-store').value    = store;
+    if (date)    document.getElementById('in-date').value     = date;
+    if (worker)  document.getElementById('in-worker').value   = worker;
+    if (request) document.getElementById('in-requester').value = request;
+    // 날짜 UI도 복원
+    if (date) setDateParts('in-date', date);
+    showT('✅ 등록 완료! 다음 항목을 입력하세요', 'ok');
+    // 집기 종류로 스크롤
+    const el = document.getElementById('in-category');
+    if (el) el.focus();
+  }, 300);
+}
+
+// ── 전역 등록 (미리보기/CSP 환경 인라인 onclick 대응) ──────────
+window.setMode = setMode;
+window.selZone = selZone;
+window.selReason = selReason;
+window.cqty = cqty;
+window.swTab = swTab;
+window.linkIt = linkIt;
+window.submit = submit;
+window.setToday = setToday;
+window.stepDatePart = stepDatePart;
+window.syncDate = syncDate;
+window.onCodeInput = onCodeInput;
+window.searchByDate = searchByDate;
+window.onCode = onCode;
+window.onNsearch = onNsearch;
+window.previewItem = previewItem;
+window.showLabel = showLabel;
+window.saveLabel = saveLabel;
+window.closeLabel = closeLabel;
+window.copyCode = copyCode;
+window.nextE = nextE;
+window.resetAll = resetAll;
+window.showManual = showManual;
+window.closeManual = closeManual;
+window.switchManualTab = switchManualTab;
+window.toggleRelabel = toggleRelabel;
+window.relabelSearch = relabelSearch;
+window.toggleEditBar = toggleEditBar;
+window.editSearch = editSearch;
+window.saveEdit = saveEdit;
+window.deleteItem = deleteItem;
+window.closeEdit = closeEdit;
+window.selEditZone = selEditZone;
+window.setNone = setNone;
+window.addPhrase = addPhrase;
+window.loadStock = loadStock;
+window.filterStk = filterStk;
+window.stkGoOut = stkGoOut;
+window.stkGoDis = stkGoDis;
+window.submitAndContinue = submitAndContinue;
+window.showDeleteConfirm = showDeleteConfirm;
+window.closeDeleteModal = closeDeleteModal;
+window.confirmDelete = confirmDelete;
+window.selectDelCase = selectDelCase;
+</script>
+
+</body>
+</html>
